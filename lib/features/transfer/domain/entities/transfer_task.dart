@@ -67,6 +67,7 @@ class TransferTask extends Equatable {
     TransferStatus? status,
     String? savedFilePath,
     String? errorMessage,
+    bool clearError = false,
     String? sha256,
   }) {
     return TransferTask(
@@ -83,7 +84,7 @@ class TransferTask extends Equatable {
       peerDeviceId: peerDeviceId,
       localFilePath: localFilePath,
       savedFilePath: savedFilePath ?? this.savedFilePath,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       sha256: sha256 ?? this.sha256,
     );
   }

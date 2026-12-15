@@ -62,13 +62,14 @@ jobs:
           fi
 
       - name: Build Android Release APKs
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
           flutter build apk --release --split-per-abi
           flutter build apk --release
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/Movex-${TAG}-Android-arm64.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/Movex-${TAG}-Android-universal.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/Movex-${RELEASE_TAG}-Android-arm64.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/Movex-${RELEASE_TAG}-Android-universal.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -86,8 +87,10 @@ jobs:
       - run: flutter pub get
       - name: Build & Package Windows Release ZIP
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
+          $tag = $env:RELEASE_TAG
           flutter build windows --release
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dist/Movex-$tag-Windows-x64.zip" -CompressionLevel Optimal

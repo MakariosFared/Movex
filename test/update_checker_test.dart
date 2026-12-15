@@ -57,4 +57,33 @@ void main() {
       expect(asset?.url, 'https://example.com/windows.zip');
     });
   });
+
+  group('UpdateCheckerService.isTrustedReleaseUrl', () {
+    test('allows GitHub HTTPS release URLs and rejects unsafe schemes/hosts', () {
+      expect(
+        UpdateCheckerService.isTrustedReleaseUrl(
+          'https://github.com/MakariosFared/Movex/releases/latest',
+        ),
+        isTrue,
+      );
+      expect(
+        UpdateCheckerService.isTrustedReleaseUrl(
+          'https://objects.githubusercontent.com/github-production-release-asset/movex.apk',
+        ),
+        isTrue,
+      );
+      expect(
+        UpdateCheckerService.isTrustedReleaseUrl('http://github.com/evil.apk'),
+        isFalse,
+      );
+      expect(
+        UpdateCheckerService.isTrustedReleaseUrl('file:///C:/Windows/System32/calc.exe'),
+        isFalse,
+      );
+      expect(
+        UpdateCheckerService.isTrustedReleaseUrl('https://evil.example.com/movex.apk'),
+        isFalse,
+      );
+    });
+  });
 }

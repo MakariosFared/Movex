@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:movex/core/constants/app_constants.dart';
 import 'package:movex/core/di/service_locator.dart';
 import 'package:movex/core/l10n/app_strings.dart';
 import 'package:movex/core/l10n/locale_cubit.dart';
+import 'package:movex/core/network/movex_local_server.dart';
 import 'package:movex/core/services/device_identity_service.dart';
 import 'package:movex/core/services/update_checker_service.dart';
 import 'package:movex/core/theme/app_theme.dart';
@@ -325,13 +327,10 @@ class _MovexShellPageState extends State<MovexShellPage> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: () {
-                cubit.respondToPrompt(
-                  transferId: req.transferId,
-                  accepted: true,
-                );
-                Navigator.pop(ctx);
-              },
+              onPressed: () => Navigator.pop(
+                ctx,
+                const IncomingTransferDecision(accepted: true),
+              ),
               child: Text(s.accept),
             ),
           ),
@@ -340,14 +339,13 @@ class _MovexShellPageState extends State<MovexShellPage> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
-                onPressed: () {
-                  cubit.respondToPrompt(
-                    transferId: req.transferId,
+                onPressed: () => Navigator.pop(
+                  ctx,
+                  const IncomingTransferDecision(
                     accepted: true,
                     trustSender: true,
-                  );
-                  Navigator.pop(ctx);
-                },
+                  ),
+                ),
                 child: Text(s.acceptAndTrust),
               ),
             ),
@@ -356,13 +354,10 @@ class _MovexShellPageState extends State<MovexShellPage> {
           SizedBox(
             width: double.infinity,
             child: TextButton(
-              onPressed: () {
-                cubit.respondToPrompt(
-                  transferId: req.transferId,
-                  accepted: false,
-                );
-                Navigator.pop(ctx);
-              },
+              onPressed: () => Navigator.pop(
+                ctx,
+                const IncomingTransferDecision(accepted: false),
+              ),
               style: TextButton.styleFrom(
                 foregroundColor: AppTheme.roseDanger,
               ),
@@ -373,9 +368,10 @@ class _MovexShellPageState extends State<MovexShellPage> {
       );
     }
 
+    IncomingTransferDecision? decision;
     try {
       if (isWide) {
-        await showDialog<void>(
+        decision = await showDialog<IncomingTransferDecision>(
           context: context,
           barrierDismissible: false,
           builder: (ctx) => Dialog(
@@ -389,7 +385,7 @@ class _MovexShellPageState extends State<MovexShellPage> {
           ),
         );
       } else {
-        await showModalBottomSheet<void>(
+        decision = await showModalBottomSheet<IncomingTransferDecision>(
           context: context,
           isDismissible: false,
           enableDrag: false,
@@ -403,6 +399,14 @@ class _MovexShellPageState extends State<MovexShellPage> {
       }
     } finally {
       _shownPromptId = null;
+    }
+
+    if (decision != null && mounted) {
+      cubit.respondToPrompt(
+        transferId: req.transferId,
+        accepted: decision.accepted,
+        trustSender: decision.trustSender,
+      );
     }
   }
 }
@@ -455,7 +459,7 @@ class _DesktopSidebar extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                const SquareTag(label: 'v1.0'),
+                const SquareTag(label: 'v${AppConstants.appVersion}'),
               ],
             ),
           ),

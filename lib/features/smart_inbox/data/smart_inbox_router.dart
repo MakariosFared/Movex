@@ -138,18 +138,55 @@ class SmartInboxRouter {
     return candidate;
   }
 
-  /// Sanitizes user-supplied filenames against path traversal or empty names.
+  static const Set<String> _windowsReservedNames = {
+    'CON', 'PRN', 'AUX', 'NUL',
+    'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
+    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
+  };
+
+  /// Sanitizes user-supplied filenames against path traversal, dot segments,
+  /// Windows reserved device names, or empty names.
   static String sanitizeFileName(String raw) {
     final base = p.basename(raw.replaceAll('\\', '/')).trim();
-    final cleaned = base.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_');
-    return cleaned.isEmpty ? 'movex_file' : cleaned;
+    var cleaned = base.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_');
+    if (cleaned.isEmpty || cleaned == '.' || cleaned == '..') {
+      return 'movex_file';
+    }
+    final stem = p.basenameWithoutExtension(cleaned).toUpperCase();
+    if (_windowsReservedNames.contains(stem)) {
+      cleaned = '_$cleaned';
+    }
+    return cleaned;
   }
 
-  /// Returns an always-writable staging directory for chunked transfer `.part`
-  /// and `.meta.json` files (uses app temp cache so Android Scoped Storage never blocks it).
+  /// Returns a writable staging directory for chunked `.part` and `.meta.json`
+  /// files. Prefers staging inside the same mount point as [getBaseDirectory]
+  /// so final `rename()` is an instant O(1) atomic move (zero extra copy on
+  /// 800 MB+ videos), falling back to app temp cache if restricted.
   Future<Directory> getStagingDirectory({Directory? overrideBase}) async {
-    final base = overrideBase ?? await getTemporaryDirectory();
-    final stagingDir = Directory(p.join(base.path, AppConstants.stagingFolderName));
+    if (overrideBase != null) {
+      final stagingDir =
+          Directory(p.join(overrideBase.path, AppConstants.stagingFolderName));
+      if (!await stagingDir.exists()) {
+        await stagingDir.create(recursive: true);
+      }
+      return stagingDir;
+    }
+
+    try {
+      final baseDir = await getBaseDirectory();
+      final sameMountStaging =
+          Directory(p.join(baseDir.path, AppConstants.stagingFolderName));
+      if (await _isDirectoryWritable(sameMountStaging)) {
+        return sameMountStaging;
+      }
+    } catch (_) {
+      // Fall back to app cache directory below.
+    }
+
+    final cacheBase = await getTemporaryDirectory();
+    final stagingDir =
+        Directory(p.join(cacheBase.path, AppConstants.stagingFolderName));
     if (!await stagingDir.exists()) {
       await stagingDir.create(recursive: true);
     }
@@ -161,7 +198,15 @@ class SmartInboxRouter {
   bool isAppPrivateAndroidPath(String path) =>
       Platform.isAndroid && !path.startsWith('/storage/emulated/0/Download');
 
+  final Map<String, ({bool writable, DateTime checkedAt})> _writableCache = {};
+
   Future<bool> _isDirectoryWritable(Directory dir) async {
+    final cached = _writableCache[dir.path];
+    if (cached != null &&
+        DateTime.now().difference(cached.checkedAt) <
+            const Duration(seconds: 30)) {
+      return cached.writable;
+    }
     try {
       if (!await dir.exists()) {
         await dir.create(recursive: true);
@@ -171,8 +216,10 @@ class SmartInboxRouter {
       );
       await probe.writeAsString('ok', flush: true);
       await probe.delete();
+      _writableCache[dir.path] = (writable: true, checkedAt: DateTime.now());
       return true;
     } catch (_) {
+      _writableCache[dir.path] = (writable: false, checkedAt: DateTime.now());
       return false;
     }
   }

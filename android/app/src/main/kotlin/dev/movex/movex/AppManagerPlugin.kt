@@ -216,41 +216,50 @@ class AppManagerPlugin(private val context: Context) : MethodChannel.MethodCallH
         val sessionId = installer.createSession(params)
         val session = installer.openSession(sessionId)
 
-        var apkCount = 0
-        ZipInputStream(archiveFile.inputStream().buffered()).use { zis ->
-            var entry = zis.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name.lowercase().endsWith(".apk")) {
-                    val safeName = File(entry.name).name
-                    session.openWrite(safeName, 0, -1).use { out ->
-                        zis.copyTo(out)
-                        session.fsync(out)
+        var committed = false
+        try {
+            var apkCount = 0
+            ZipInputStream(archiveFile.inputStream().buffered()).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name.lowercase().endsWith(".apk")) {
+                        val safeName = File(entry.name).name
+                        session.openWrite(safeName, 0, -1).use { out ->
+                            zis.copyTo(out)
+                            session.fsync(out)
+                        }
+                        apkCount++
                     }
-                    apkCount++
+                    zis.closeEntry()
+                    entry = zis.nextEntry
                 }
-                zis.closeEntry()
-                entry = zis.nextEntry
             }
-        }
 
-        if (apkCount == 0) {
-            session.abandon()
-            return false
-        }
+            if (apkCount == 0) {
+                return false
+            }
 
-        val callbackIntent = Intent(context, MainActivity::class.java).apply {
-            action = "dev.movex.movex.INSTALL_COMPLETE"
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val callbackIntent = Intent(context, MainActivity::class.java).apply {
+                action = "dev.movex.movex.INSTALL_COMPLETE"
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pendingIntent = PendingIntent.getActivity(context, sessionId, callbackIntent, flags)
+            session.commit(pendingIntent.intentSender)
+            committed = true
+            return true
+        } finally {
+            if (!committed) {
+                try {
+                    session.abandon()
+                } catch (_: Exception) {}
+            }
+            session.close()
         }
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        val pendingIntent = PendingIntent.getActivity(context, sessionId, callbackIntent, flags)
-        session.commit(pendingIntent.intentSender)
-        session.close()
-        return true
     }
 
     private fun saveToPublicMediaStore(
@@ -272,6 +281,10 @@ class AppManagerPlugin(private val context: Context) : MethodChannel.MethodCallH
                     MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                     "${Environment.DIRECTORY_MOVIES}/Movex"
                 )
+                "audio" -> Pair(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    "${Environment.DIRECTORY_MUSIC}/Movex"
+                )
                 else -> Pair(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                     "${Environment.DIRECTORY_DOWNLOADS}/Movex"
@@ -287,11 +300,16 @@ class AppManagerPlugin(private val context: Context) : MethodChannel.MethodCallH
 
             val uri = resolver.insert(collection, values) ?: return false
             try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    sourceFile.inputStream().buffered().use { input ->
-                        input.copyTo(out)
+                val stream = resolver.openOutputStream(uri)
+                if (stream == null) {
+                    resolver.delete(uri, null, null)
+                    return false
+                }
+                stream.use { out ->
+                    sourceFile.inputStream().use { input ->
+                        input.copyTo(out, 256 * 1024)
                     }
-                } ?: return false
+                }
                 values.clear()
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -302,13 +320,29 @@ class AppManagerPlugin(private val context: Context) : MethodChannel.MethodCallH
             }
         } else {
             @Suppress("DEPRECATION")
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS
-            )
-            val movexDir = File(downloadsDir, "Movex")
-            if (!movexDir.exists()) movexDir.mkdirs()
-            val target = File(movexDir, fileName)
-            sourceFile.copyTo(target, overwrite = true)
+            val targetDir = when (category) {
+                "pictures" -> File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "Movex"
+                )
+                "videos" -> File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                    "Movex"
+                )
+                "audio" -> File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+                    "Movex"
+                )
+                else -> File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "Movex"
+                )
+            }
+            if (!targetDir.exists()) targetDir.mkdirs()
+            val target = File(targetDir, fileName)
+            if (sourceFile.canonicalPath != target.canonicalPath) {
+                sourceFile.copyTo(target, overwrite = true)
+            }
             MediaScannerConnection.scanFile(
                 context,
                 arrayOf(target.absolutePath),

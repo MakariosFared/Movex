@@ -38,10 +38,25 @@ class UpdateCheckerService {
   }) : _client = client ?? http.Client();
 
   static const String _skippedVersionKey = 'movex_skipped_update_version';
+  static const Set<String> _allowedDownloadHosts = {
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  };
 
   final SharedPreferences _prefs;
   final ApkManagerService _apkManager;
   final http.Client _client;
+
+  void dispose() => _client.close();
+
+  static bool isTrustedReleaseUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return _allowedDownloadHosts.contains(host) ||
+        host.endsWith('.githubusercontent.com');
+  }
 
   /// Compares semantic versions like `v1.0.1` vs `1.0.0` or `1.10.0` vs `1.2.0`.
   static bool isNewerVersion(String remoteVersion, String currentVersion) {
@@ -211,9 +226,10 @@ class UpdateCheckerService {
   }) async {
     if (!Platform.isAndroid) return false;
     final url = release.downloadUrl;
-    if (url == null || url.isEmpty) return false;
+    if (url == null || !isTrustedReleaseUrl(url)) return false;
 
-    final ioClient = HttpClient();
+    final ioClient = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
     try {
       final request = await ioClient.getUrl(Uri.parse(url));
       request.headers.set(
@@ -258,11 +274,16 @@ class UpdateCheckerService {
     }
   }
 
-  /// Opens a download or release URL in the system browser on desktop platforms.
+  /// Opens a trusted GitHub HTTPS release URL in the system browser on desktop.
   Future<bool> openExternalUrl(String url) async {
+    if (!isTrustedReleaseUrl(url)) return false;
     try {
       if (Platform.isWindows) {
-        await Process.start('cmd', ['/c', 'start', '', url], runInShell: false);
+        await Process.start(
+          'rundll32',
+          ['url.dll,FileProtocolHandler', url],
+          runInShell: false,
+        );
         return true;
       }
       if (Platform.isMacOS) {

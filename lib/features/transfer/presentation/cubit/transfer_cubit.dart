@@ -82,6 +82,7 @@ class TransferCubit extends Cubit<TransferState> {
   final LanHttpTransport _transport;
   final MovexLocalServer _server;
   final Map<String, PeerDevice> _peerByTransfer = {};
+  final Set<String> _inFlightSends = {};
   final Map<String, Completer<IncomingTransferDecision>> _approvalWaiters = {};
   StreamSubscription<TransferTask>? _serverSub;
 
@@ -164,9 +165,11 @@ class TransferCubit extends Cubit<TransferState> {
       final stat = await file.stat();
       final transferId =
           _transport.buildDeterministicTransferId(file, stat.size, stat.modified);
+      if (_inFlightSends.contains(transferId)) continue;
       final fileName = p.basename(file.path);
+      final chunkSize = AppConstants.optimalChunkSizeForFile(stat.size);
       final totalChunks =
-          (stat.size / AppConstants.chunkSizeBytes).ceil().clamp(1, 1 << 30);
+          (stat.size / chunkSize).ceil().clamp(1, 1 << 30);
 
       _peerByTransfer[transferId] = peer;
       final initialTask = TransferTask(
@@ -190,6 +193,7 @@ class TransferCubit extends Cubit<TransferState> {
   }
 
   Future<void> _runSend(TransferTask task, File file, PeerDevice peer) async {
+    if (!_inFlightSends.add(task.transferId)) return;
     try {
       final result = await _transport.sendFile(
         transferId: task.transferId,
@@ -265,6 +269,8 @@ class TransferCubit extends Cubit<TransferState> {
           ),
         ),
       );
+    } finally {
+      _inFlightSends.remove(task.transferId);
     }
   }
 
@@ -273,13 +279,18 @@ class TransferCubit extends Cubit<TransferState> {
   }
 
   Future<void> resumeTransfer(String transferId) async {
+    if (_inFlightSends.contains(transferId)) return;
     final task = _findTask(transferId);
     final peer = _peerByTransfer[transferId];
     if (task == null || peer == null || task.localFilePath == null) return;
+    if (task.status != TransferStatus.paused &&
+        task.status != TransferStatus.failed) {
+      return;
+    }
     final file = File(task.localFilePath!);
     if (!await file.exists()) return;
     _upsertTask(
-      task.copyWith(status: TransferStatus.transferring, errorMessage: null),
+      task.copyWith(status: TransferStatus.transferring, clearError: true),
     );
     unawaited(_runSend(task, file, peer));
   }
@@ -293,6 +304,10 @@ class TransferCubit extends Cubit<TransferState> {
   }
 
   void clearFinished() {
+    if (isClosed) return;
+    for (final t in state.tasks) {
+      if (t.isFinished) _peerByTransfer.remove(t.transferId);
+    }
     final activeOnly = state.tasks.where((t) => !t.isFinished).toList();
     emit(state.copyWith(tasks: activeOnly));
   }
@@ -305,6 +320,7 @@ class TransferCubit extends Cubit<TransferState> {
   }
 
   void _upsertTask(TransferTask task) {
+    if (isClosed) return;
     final list = List<TransferTask>.from(state.tasks);
     final idx = list.indexWhere((t) => t.transferId == task.transferId);
     if (idx >= 0) {
@@ -317,6 +333,14 @@ class TransferCubit extends Cubit<TransferState> {
 
   @override
   Future<void> close() async {
+    _server.onIncomingTransferRequest = null;
+    _server.onTransferCompleted = null;
+    for (final waiter in _approvalWaiters.values) {
+      if (!waiter.isCompleted) {
+        waiter.complete(const IncomingTransferDecision(accepted: false));
+      }
+    }
+    _approvalWaiters.clear();
     await _serverSub?.cancel();
     return super.close();
   }

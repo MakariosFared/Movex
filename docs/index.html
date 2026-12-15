@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movex — Fast Open-Source Local Transfer for Android & Windows</title>
+  <meta name="description" content="Move photos, 4K videos, and Split APKs between Android and Windows at full Wi-Fi speed. Offline, zero cables, zero-install QR Web Portal, MIT open source." />
+
+  <!-- OpenGraph / LinkedIn / Twitter Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Movex — Fast Local Transfer for Android & Windows" />
+  <meta property="og:description" content="Parallel 4-stream Turbo transfer, Zero-Install QR Web Portal, Split-APK Manager, and Smart Inbox. Free & MIT Open Source." />
+  <meta property="og:url" content="https://makariosfared.github.io/Movex/" />
+  <meta property="og:image" content="https://makariosfared.github.io/Movex/linkedin_banner.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Movex — Fast Local Transfer for Android & Windows" />
+  <meta name="twitter:description" content="Offline local file transfer between Android, Windows & any browser. Try the interactive demo or download v1.0.1." />
+  <meta name="twitter:image" content="https://makariosfared.github.io/Movex/linkedin_banner.png" />
+
+  <link rel="icon" type="image/png" href="./movex_icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #000000;
+      --sidebar: #121212;
+      --surface: #181818;
+      --elevated: #1F1F1F;
+      --interactive: #272727;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --text: #FFFFFF;
+      --text-muted: #A1A1AA;
+      --text-subtle: #71717A;
+      --accent: #10B981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-fg: #03150E;
+      --danger: #EF4444;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="light"] {
+      --bg: #FFFFFF;
+      --sidebar: #F5F5F7;
+      --surface: #F4F4F5;
+      --elevated: #EBEBED;
+      --interactive: #E4E4E7;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --text: #09090B;
+      --text-muted: #52525B;
+      --text-subtle: #71717A;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --accent-fg: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Readex Pro', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      transition: background 220ms var(--ease), color 220ms var(--ease);
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .nav-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: block;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 160ms;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform 120ms var(--ease), background 160ms, border-color 160ms;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--hairline);
+    }
+    .btn-secondary:hover { background: var(--elevated); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--hairline);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+    .btn-ghost:hover { color: var(--text); background: var(--surface); }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 40px;
+      text-align: center;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .hero h1 {
+      font-size: clamp(2.1rem, 4.6vw, 3.6rem);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+    .hero p {
+      font-size: clamp(1rem, 1.5vw, 1.16rem);
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto 28px;
+    }
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .hero-cta .btn { padding: 13px 22px; font-size: 0.96rem; }
+
+    .proof-strip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .proof-strip strong { color: var(--text); font-weight: 600; }
+
+    /* Interactive Dual-Device Simulator */
+    .sim-section {
+      padding: 28px 0 72px;
+    }
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+    }
+    .sim-toolbar-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sim-toolbar-title strong { font-size: 0.98rem; }
+    .sim-toolbar-title span { font-size: 0.82rem; color: var(--text-muted); }
+    .sim-toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sim-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 340px);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* Desktop Device Mockup */
+    .desktop-frame {
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 540px;
+    }
+    .window-bar {
+      height: 40px;
+      padding: 0 14px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .window-dots {
+      display: flex;
+      gap: 7px;
+      direction: ltr;
+    }
+    .window-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--interactive);
+    }
+    .desktop-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 188px minmax(0, 1fr);
+    }
+    .app-sidebar {
+      background: var(--sidebar);
+      border-inline-end: 1px solid var(--hairline);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 12px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+    .sidebar-brand img { width: 22px; height: 22px; border-radius: 5px; }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: start;
+      transition: background 140ms, color 140ms;
+    }
+    .nav-btn:hover { background: var(--surface); color: var(--text); }
+    .nav-btn.active {
+      background: var(--elevated);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .nav-btn.active svg { color: var(--accent); }
+    .sidebar-footer {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .sidebar-footer .ip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .app-content {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .app-h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .app-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .card-flat {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .quick-tile {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 140ms, transform 120ms;
+    }
+    .quick-tile:hover { background: var(--elevated); }
+    .quick-tile:active { transform: scale(0.98); }
+    .quick-tile svg { color: var(--accent); }
+
+    .peer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .peer-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .peer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .peer-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--elevated);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .peer-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .peer-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .tag-sq {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Live Progress Bar inside Devices */
+    .transfer-pill {
+      margin-top: auto;
+      background: var(--elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .transfer-pill.visible { display: flex; }
+    .transfer-pill-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      gap: 8px;
+    }
+    .progress-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--interactive);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 80ms linear;
+    }
+
+    /* Mobile Device Mockup */
+    .phone-frame {
+      background: var(--bg);
+      border: 2px solid var(--interactive);
+      border-radius: 34px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 540px;
+      position: relative;
+      overflow: hidden;
+    }
+    .phone-screen {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .phone-status {
+      height: 30px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .phone-notch {
+      width: 68px;
+      height: 16px;
+      border-radius: 99px;
+      background: var(--sidebar);
+    }
+    .phone-content {
+      flex: 1;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .phone-bottom-nav {
+      height: 56px;
+      border-top: 1px solid var(--hairline);
+      background: var(--sidebar);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px;
+    }
+    .phone-nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .phone-nav-btn.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Incoming Approval Sheet on Mobile */
+    .approval-sheet {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      display: none;
+      align-items: flex-end;
+      padding: 10px;
+      z-index: 10;
+    }
+    .approval-sheet.open { display: flex; }
+    .approval-card {
+      width: 100%;
+      background: var(--elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: slideUp 220ms var(--ease);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* QR & Library mini widgets */
+    .qr-box {
+      background: #FFFFFF;
+      padding: 12px;
+      border-radius: 14px;
+      width: 132px;
+      height: 132px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+    .pin-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      direction: ltr;
+      margin-top: 10px;
+    }
+    .pin-digit {
+      width: 34px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--elevated);
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--elevated);
+      color: var(--text);
+    }
+
+    /* Sections */
+    .section {
+      padding: 64px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 36px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+    .section-head p {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feature-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+    .feature-card h3 { font-size: 1.02rem; font-weight: 600; }
+    .feature-card p { font-size: 0.88rem; color: var(--text-muted); }
+
+    /* Download Section */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .dl-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .dl-card.featured {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--hairline));
+    }
+    .dl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dl-card h3 { font-size: 1.04rem; font-weight: 700; }
+    .dl-card p { font-size: 0.86rem; color: var(--text-muted); }
+    .trust-note {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 32px 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-inner a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .footer-inner a:hover { color: var(--accent); }
+
+    @media (max-width: 960px) {
+      .sim-stage { grid-template-columns: 1fr; }
+      .phone-frame { max-width: 360px; margin: 0 auto; width: 100%; }
+      .features-grid, .download-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 640px) {
+      .desktop-body { grid-template-columns: 1fr; }
+      .app-sidebar {
+        border-inline-end: none;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .sidebar-footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="./movex_icon.png" alt="Movex icon" />
+        <span>Movex</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#simulator" data-i18n="navSim">المحاكي التفاعلي</a>
+        <a href="#features" data-i18n="navFeatures">المميزات</a>
+        <a href="#download" data-i18n="navDownload">التحميل</a>
+        <a href="https://github.com/MakariosFared/Movex" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost" id="langBtn" type="button">EN</button>
+        <button class="btn btn-ghost" id="themeBtn" type="button" data-i18n="themeToggle">فاتح</button>
+        <a class="btn btn-primary" href="#download" data-i18n="navCta">تحميل v1.0.1</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-tag">
+          <span class="hero-dot"></span>
+          <span data-i18n="heroBadge">مفتوح المصدر · v1.0.1 متاح الآن</span>
+        </div>
+        <h1 data-i18n="heroTitle">انقل ملفاتك بين الموبايل واللابتوب بأقصى سرعة — بدون كابل ولا إنترنت</h1>
+        <p data-i18n="heroSub">
+          صور، فيديوهات 4K، وتطبيقات Split-APK بين الأندرويد والويندوز أو أي متصفح عبر رمز QR، بمحرك نقل متوازي واستكمال تلقائي عند انقطاع الشبكة.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/MakariosFared/Movex/releases/latest" target="_blank" rel="noopener" data-i18n="ctaDownload">
+            تحميل Movex v1.0.1 مجاناً
+          </a>
+          <a class="btn btn-secondary" href="#simulator" data-i18n="ctaSim">
+            جرّب المحاكي الحي الآن
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/MakariosFared/Movex" target="_blank" rel="noopener">
+            GitHub · MIT
+          </a>
+        </div>
+
+        <div class="proof-strip">
+          <span><strong class="mono">95.7 MB/s</strong> <span data-i18n="proofSpeed">اختبار نقل متوازي 4x</span></span>
+          <span>•</span>
+          <span><strong data-i18n="proofOffline">100% أوفلاين</strong> <span data-i18n="proofOfflineSub">على شبكتك المحلية</span></span>
+          <span>•</span>
+          <span><strong data-i18n="proofPortal">بدون تثبيت</strong> <span data-i18n="proofPortalSub">بوابة ويب بـ QR</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual-Device Interactive Simulator -->
+    <section class="sim-section" id="simulator">
+      <div class="container">
+        <div class="sim-toolbar">
+          <div class="sim-toolbar-title">
+            <strong data-i18n="simHeading">المحاكي التفاعلي — Windows + Android معاً</strong>
+            <span data-i18n="simSub">اضغط "تجربة نقل 64 MB" وشوف الموافقة والسرعة والفرز التلقائي بين الجهازين</span>
+          </div>
+          <div class="sim-toolbar-controls">
+            <button class="btn btn-primary" id="simulateTransferBtn" type="button" data-i18n="simRunBtn">
+              تجربة نقل فيديو 64 MB
+            </button>
+            <button class="btn btn-secondary" id="resetSimBtn" type="button" data-i18n="simResetBtn">
+              إعادة ضبط
+            </button>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <!-- Desktop Mockup -->
+          <div class="desktop-frame">
+            <div class="window-bar">
+              <span class="mono">Movex Desktop · Windows 11</span>
+              <div class="window-dots"><span></span><span></span><span></span></div>
+            </div>
+            <div class="desktop-body">
+              <aside class="app-sidebar">
+                <div>
+                  <div class="sidebar-brand">
+                    <img src="./movex_icon.png" alt="Movex" />
+                    <span>Movex</span>
+                  </div>
+                  <div class="nav-list" id="desktopNav">
+                    <button class="nav-btn active" data-tab="send" type="button">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+                      <span data-i18n="tabSend">إرسال</span>
+                    </button>
+                    <button class="nav-btn" data-tab="web" type="button">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7h-7"/></svg>
+                      <span data-i18n="tabWeb">بوابة الويب</span>
+                    </button>
+                    <button class="nav-btn" data-tab="library" type="button">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+                      <span data-i18n="tabLibrary">المكتبة</span>
+                    </button>
+                    <button class="nav-btn" data-tab="inbox" type="button">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                      <span data-i18n="tabInbox">الوارد</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="sidebar-footer">
+                  <div>Makarios-PC</div>
+                  <div class="ip mono">● 192.168.1.14:45846</div>
+                </div>
+              </aside>
+
+              <div class="app-content" id="desktopContent">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Mockup -->
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <div class="phone-status">
+                <span class="mono">14:30</span>
+                <div class="phone-notch"></div>
+                <span class="mono">5GHz</span>
+              </div>
+
+              <div class="phone-content" id="phoneContent">
+                <!-- Populated dynamically by JS -->
+              </div>
+
+              <!-- Live transfer bar on phone -->
+              <div style="padding: 0 12px 8px;">
+                <div class="transfer-pill" id="phoneTransferPill">
+                  <div class="transfer-pill-top">
+                    <strong class="mono" style="font-size:0.74rem;">movex_demo_4k.mp4</strong>
+                    <span class="mono" id="phoneSpeedText" style="color:var(--accent);font-weight:600;">0 MB/s</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" id="phoneProgressFill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <nav class="phone-bottom-nav" id="phoneNav">
+                <button class="phone-nav-btn active" data-tab="send" type="button">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+                  <span data-i18n="tabSend">إرسال</span>
+                </button>
+                <button class="phone-nav-btn" data-tab="web" type="button">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7h-7"/></svg>
+                  <span data-i18n="tabWeb">ويب</span>
+                </button>
+                <button class="phone-nav-btn" data-tab="library" type="button">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+                  <span data-i18n="tabLibrary">المكتبة</span>
+                </button>
+                <button class="phone-nav-btn" data-tab="inbox" type="button">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                  <span data-i18n="tabInbox">الوارد</span>
+                </button>
+              </nav>
+
+              <!-- Incoming Transfer Approval Sheet -->
+              <div class="approval-sheet" id="approvalSheet">
+                <div class="approval-card">
+                  <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <strong style="font-size:0.9rem;" data-i18n="incomingTitle">ملف وارد</strong>
+                    <span class="tag-sq">Makarios-PC</span>
+                  </div>
+                  <div style="font-size:0.8rem;color:var(--text-muted);">
+                    <div class="mono" style="color:var(--text);font-weight:600;">movex_demo_4k.mp4</div>
+                    <div class="mono">64.0 MB · 4x Turbo Pipeline</div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+                    <button class="btn btn-secondary" id="declineBtn" type="button" style="padding:8px;font-size:0.8rem;" data-i18n="decline">رفض</button>
+                    <button class="btn btn-primary" id="acceptBtn" type="button" style="padding:8px;font-size:0.8rem;" data-i18n="accept">قبول</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="featTitle">مصمم لسرعة النقل الفعلية، مش مجرد واجهة</h2>
+          <p data-i18n="featSub">كل ميزة مبنية لتحل مشكلة حقيقية يومية بين الموبايل واللابتوب بدون تعقيد.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3 data-i18n="f1Title">محرك نقل متوازي Turbo 4x</h3>
+            <p data-i18n="f1Desc">إرسال متوازي عبر 4 اتصالات Keep-Alive مع حجم قطع ذكي (1–8 MB) وإمكانية الإيقاف والاستكمال التلقائي لو الواي فاي فصل.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7h-7"/></svg>
+            </div>
+            <h3 data-i18n="f2Title">بوابة ويب بدون تثبيت</h3>
+            <p data-i18n="f2Desc">امسح رمز الـ QR من أي متصفح على أي جهاز لرفع وتحميل الملفات وتصفح الصور وسحب التطبيقات برقم PIN اختياري.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <h3 data-i18n="f3Title">مدير تطبيقات وSplit-APK</h3>
+            <p data-i18n="f3Desc">استخرج أي تطبيق أندرويد للابتوب أو انقله لموبايل آخر مع تجميع تلقائي لحزم Split APK في ملف .apks قابل للتثبيت.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <h3 data-i18n="f4Title">سحب الصور + ضغط ذكي</h3>
+            <p data-i18n="f4Desc">تصفح صور جهازك عن بُعد واسحبها بالجودة الأصلية أو المتوازنة (1920px) أو المضغوطة (1280px) داخل Isolate منفصل.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3 data-i18n="f5Title">صندوق وارد ذكي وأجهزة موثوقة</h3>
+            <p data-i18n="f5Desc">قبول تلقائي لأجهزتك الموثوقة وفرز تلقائي للملفات المستلمة داخل مجلدات الصور والفيديوهات والتطبيقات والمستندات.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </div>
+            <h3 data-i18n="f6Title">تحديثات تلقائية داخل التطبيق</h3>
+            <p data-i18n="f6Desc">يفحص التطبيق أحدث إصدارات GitHub Releases بهدوء ويحمّل التحديث مباشرة على الأندرويد بدون الحاجة لمتجر خارجي.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="dlTitle">حمّل Movex v1.0.1 الآن</h2>
+          <p data-i18n="dlSub">مجاني ومفتوح المصدر بالكامل تحت رخصة MIT — جاهز للتشغيل فوراً على Android وWindows.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="dl-card featured">
+            <div>
+              <div class="dl-meta">
+                <h3 data-i18n="dlArmTitle">Android (arm64)</h3>
+                <span class="tag-sq" data-i18n="dlRecommended">مُوصى به</span>
+              </div>
+              <p class="mono" style="margin-top:6px;">~19.7 MB · APK</p>
+              <p style="margin-top:8px;" data-i18n="dlArmDesc">أخف نسخة ومناسبة لمعظم موبايلات الأندرويد الحديثة.</p>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/MakariosFared/Movex/releases/latest/download/Movex-v1.0.1-Android-arm64.apk" data-i18n="dlBtn">تحميل مباشر</a>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <div class="dl-meta">
+                <h3 data-i18n="dlWinTitle">Windows (64-bit)</h3>
+                <span class="tag-sq">ZIP</span>
+              </div>
+              <p class="mono" style="margin-top:6px;">~12.7 MB · Portable</p>
+              <p style="margin-top:8px;" data-i18n="dlWinDesc">فك الضغط وشغّل movex.exe مباشرة، واسمح للشبكة الخاصة في Firewall.</p>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/MakariosFared/Movex/releases/latest/download/Movex-v1.0.1-Windows-x64.zip" data-i18n="dlBtn">تحميل مباشر</a>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <div class="dl-meta">
+                <h3 data-i18n="dlUniTitle">Android (Universal)</h3>
+                <span class="tag-sq">All ABIs</span>
+              </div>
+              <p class="mono" style="margin-top:6px;">~57.2 MB · APK</p>
+              <p style="margin-top:8px;" data-i18n="dlUniDesc">نسخة شاملة تعمل على جميع معالجات الأندرويد القديمة والحديثة.</p>
+            </div>
+            <a class="btn btn-secondary" href="https://github.com/MakariosFared/Movex/releases/latest/download/Movex-v1.0.1-Android-universal.apk" data-i18n="dlBtn">تحميل مباشر</a>
+          </div>
+        </div>
+
+        <div class="trust-note" data-i18n="trustNote">
+          ملاحظة أمان وشفافية: لأن Movex مشروع مفتوح المصدر ومستقل، قد يظهر تحذير اعتيادي من Windows SmartScreen أو Android عند أول تثبيت. يمكنك مراجعة الكود بالكامل أو بناؤه بنفسك من GitHub.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Movex · Open-Source Local Data Transfer (MIT License)</span>
+      <div style="display:flex;gap:18px;">
+        <a href="https://github.com/MakariosFared/Movex" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/MakariosFared/Movex/releases/latest" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      ar: {
+        navSim: 'المحاكي التفاعلي',
+        navFeatures: 'المميزات',
+        navDownload: 'التحميل',
+        navCta: 'تحميل v1.0.1',
+        themeDark: 'داكن',
+        themeLight: 'فاتح',
+        heroBadge: 'مفتوح المصدر · v1.0.1 متاح الآن',
+        heroTitle: 'انقل ملفاتك بين الموبايل واللابتوب بأقصى سرعة — بدون كابل ولا إنترنت',
+        heroSub: 'صور، فيديوهات 4K، وتطبيقات Split-APK بين الأندرويد والويندوز أو أي متصفح عبر رمز QR، بمحرك نقل متوازي واستكمال تلقائي عند انقطاع الشبكة.',
+        ctaDownload: 'تحميل Movex v1.0.1 مجاناً',
+        ctaSim: 'جرّب المحاكي الحي الآن',
+        proofSpeed: 'اختبار نقل متوازي 4x',
+        proofOffline: '100% أوفلاين',
+        proofOfflineSub: 'على شبكتك المحلية',
+        proofPortal: 'بدون تثبيت',
+        proofPortalSub: 'بوابة ويب بـ QR',
+        simHeading: 'المحاكي التفاعلي — Windows + Android معاً',
+        simSub: 'اضغط "تجربة نقل 64 MB" وشوف الموافقة والسرعة والفرز التلقائي بين الجهازين',
+        simRunBtn: 'تجربة نقل فيديو 64 MB',
+        simResetBtn: 'إعادة ضبط',
+        tabSend: 'إرسال',
+        tabWeb: 'ويب',
+        tabLibrary: 'المكتبة',
+        tabInbox: 'الوارد',
+        incomingTitle: 'ملف وارد',
+        accept: 'قبول',
+        decline: 'رفض',
+        featTitle: 'مصمم لسرعة النقل الفعلية، مش مجرد واجهة',
+        featSub: 'كل ميزة مبنية لتحل مشكلة حقيقية يومية بين الموبايل واللابتوب بدون تعقيد.',
+        f1Title: 'محرك نقل متوازي Turbo 4x',
+        f1Desc: 'إرسال متوازي عبر 4 اتصالات Keep-Alive مع حجم قطع ذكي (1–8 MB) وإمكانية الإيقاف والاستكمال التلقائي لو الواي فاي فصل.',
+        f2Title: 'بوابة ويب بدون تثبيت',
+        f2Desc: 'امسح رمز الـ QR من أي متصفح على أي جهاز لرفع وتحميل الملفات وتصفح الصور وسحب التطبيقات برقم PIN اختياري.',
+        f3Title: 'مدير تطبيقات وSplit-APK',
+        f3Desc: 'استخرج أي تطبيق أندرويد للابتوب أو انقله لموبايل آخر مع تجميع تلقائي لحزم Split APK في ملف .apks قابل للتثبيت.',
+        f4Title: 'سحب الصور + ضغط ذكي',
+        f4Desc: 'تصفح صور جهازك عن بُعد واسحبها بالجودة الأصلية أو المتوازنة (1920px) أو المضغوطة (1280px) داخل Isolate منفصل.',
+        f5Title: 'صندوق وارد ذكي وأجهزة موثوقة',
+        f5Desc: 'قبول تلقائي لأجهزتك الموثوقة وفرز تلقائي للملفات المستلمة داخل مجلدات الصور والفيديوهات والتطبيقات والمستندات.',
+        f6Title: 'تحديثات تلقائية داخل التطبيق',
+        f6Desc: 'يفحص التطبيق أحدث إصدارات GitHub Releases بهدوء ويحمّل التحديث مباشرة على الأندرويد بدون الحاجة لمتجر خارجي.',
+        dlTitle: 'حمّل Movex v1.0.1 الآن',
+        dlSub: 'مجاني ومفتوح المصدر بالكامل تحت رخصة MIT — جاهز للتشغيل فوراً على Android وWindows.',
+        dlArmTitle: 'Android (arm64)',
+        dlRecommended: 'مُوصى به',
+        dlArmDesc: 'أخف نسخة ومناسبة لمعظم موبايلات الأندرويد الحديثة.',
+        dlWinTitle: 'Windows (64-bit)',
+        dlWinDesc: 'فك الضغط وشغّل movex.exe مباشرة، واسمح للشبكة الخاصة في Firewall.',
+        dlUniTitle: 'Android (Universal)',
+        dlUniDesc: 'نسخة شاملة تعمل على جميع معالجات الأندرويد القديمة والحديثة.',
+        dlBtn: 'تحميل مباشر',
+        trustNote: 'ملاحظة أمان وشفافية: لأن Movex مشروع مفتوح المصدر ومستقل، قد يظهر تحذير اعتيادي من Windows SmartScreen أو Android عند أول تثبيت. يمكنك مراجعة الكود بالكامل أو بناؤه بنفسك من GitHub.',
+        quickFiles: 'ملفات',
+        quickPhotos: 'صور',
+        quickApps: 'تطبيقات',
+        nearbyLabel: 'أجهزة على الشبكة',
+        sendAction: 'إرسال 64 MB',
+        trustedBadge: 'موثوق',
+        portalTitle: 'بوابة الويب بدون تثبيت',
+        portalSub: 'امسح الكود أو افتح الرابط من أي متصفح',
+        pinLabel: 'رمز الحماية (PIN)',
+        compressOrig: 'أصلي · 4.2 MB',
+        compressBal: 'متوازن · 1.1 MB',
+        compressCmp: 'مضغوط · 420 KB',
+        inboxSorted: 'فرز تلقائي نشط',
+        inboxEmptyHint: 'اضغط "تجربة نقل فيديو 64 MB" لرؤية الملف يصل هنا تلقائياً',
+        sendingNow: 'جاري الإرسال عبر 4 مسارات...',
+        completedMsg: 'تم النقل بنجاح وحُفظ في Videos/Movex',
+      },
+      en: {
+        navSim: 'Live Simulator',
+        navFeatures: 'Features',
+        navDownload: 'Download',
+        navCta: 'Download v1.0.1',
+        themeDark: 'Dark',
+        themeLight: 'Light',
+        heroBadge: 'Open Source · v1.0.1 Live Now',
+        heroTitle: 'Move files between Android & Windows at full Wi-Fi speed — zero cables, zero internet',
+        heroSub: 'Transfer photos, 4K videos, and Split APKs across Android, Windows, or any browser via QR code with a 4x parallel Turbo engine and resume recovery.',
+        ctaDownload: 'Download Movex v1.0.1 Free',
+        ctaSim: 'Try Interactive Simulator',
+        proofSpeed: '4x Parallel Benchmark',
+        proofOffline: '100% Offline',
+        proofOfflineSub: 'Local LAN only',
+        proofPortal: 'Zero-Install',
+        proofPortalSub: 'QR Web Portal',
+        simHeading: 'Interactive Simulator — Windows + Android Side-by-Side',
+        simSub: 'Click "Simulate 64 MB Transfer" to watch approval, Turbo speed, and Smart Inbox sorting live',
+        simRunBtn: 'Simulate 64 MB Transfer',
+        simResetBtn: 'Reset',
+        tabSend: 'Send',
+        tabWeb: 'Web',
+        tabLibrary: 'Library',
+        tabInbox: 'Inbox',
+        incomingTitle: 'Incoming transfer',
+        accept: 'Accept',
+        decline: 'Decline',
+        featTitle: 'Engineered for real transfer speed, not just a pretty shell',
+        featSub: 'Every capability solves a real daily pain point between phone and laptop.',
+        f1Title: 'Turbo 4x Parallel Engine',
+        f1Desc: '4 concurrent Keep-Alive streams with adaptive 1–8 MB chunks and instant Pause/Resume checkpoint recovery.',
+        f2Title: 'Zero-Install Web Portal',
+        f2Desc: 'Scan a QR code from any browser to upload, download, browse photos, or pull APKs with optional PIN protection.',
+        f3Title: 'Smart App & Split-APK Manager',
+        f3Desc: 'Pull any Android app to your PC or push it to another phone with automatic Split-APK (.apks) bundling.',
+        f4Title: 'Gallery Pull + Smart Compress',
+        f4Desc: 'Preview photos remotely and pull them in Original, Balanced (1920px), or Compact (1280px) mode on a background isolate.',
+        f5Title: 'Smart Inbox & Trusted Devices',
+        f5Desc: 'Auto-accept transfers from your trusted devices and auto-sort received files into Pictures, Videos, APKs, and Documents.',
+        f6Title: 'Built-In GitHub Auto-Updater',
+        f6Desc: 'Quietly checks GitHub Releases on launch and downloads/installs new Android APK updates right inside the app.',
+        dlTitle: 'Download Movex v1.0.1',
+        dlSub: 'Free and MIT open source — ready to run immediately on Android and Windows.',
+        dlArmTitle: 'Android (arm64)',
+        dlRecommended: 'Recommended',
+        dlArmDesc: 'Smallest build, ideal for almost all modern 64-bit Android phones.',
+        dlWinTitle: 'Windows (64-bit)',
+        dlWinDesc: 'Extract and run movex.exe directly. Allow Private Network in Windows Firewall.',
+        dlUniTitle: 'Android (Universal)',
+        dlUniDesc: 'Universal APK compatible with all Android CPU architectures.',
+        dlBtn: 'Direct Download',
+        trustNote: 'Transparency note: Because Movex is an independent open-source release, Windows SmartScreen or Android may show a standard unknown-publisher prompt on first install. You can inspect or build the full source code on GitHub.',
+        quickFiles: 'Files',
+        quickPhotos: 'Photos',
+        quickApps: 'Apps',
+        nearbyLabel: 'Nearby on Wi-Fi',
+        sendAction: 'Send 64 MB',
+        trustedBadge: 'Trusted',
+        portalTitle: 'Zero-Install Web Portal',
+        portalSub: 'Scan QR or open the local URL in any browser',
+        pinLabel: 'Session PIN',
+        compressOrig: 'Original · 4.2 MB',
+        compressBal: 'Balanced · 1.1 MB',
+        compressCmp: 'Compact · 420 KB',
+        inboxSorted: 'Auto-sort enabled',
+        inboxEmptyHint: 'Click "Simulate 64 MB Transfer" to watch the file land here',
+        sendingNow: 'Sending over 4 parallel streams...',
+        completedMsg: 'Saved to Videos/Movex (100% verified)',
+      }
+    };
+
+    const state = {
+      lang: 'ar',
+      theme: 'dark',
+      desktopTab: 'send',
+      phoneTab: 'send',
+      compressMode: 'balanced',
+      transferActive: false,
+      transferPercent: 0,
+      transferDone: false,
+      inboxItems: [
+        { name: 'IMG_2026_0942.jpg', folder: 'Pictures', size: '3.4 MB' },
+        { name: 'Spotify_Split.apks', folder: 'APKs', size: '41.2 MB' },
+        { name: 'Project_Brief.pdf', folder: 'Documents', size: '1.8 MB' },
+      ],
+    };
+
+    let timerId = null;
+
+    function t(key) { return I18N[state.lang][key] || key; }
+
+    function qrSvg() {
+      return `
+        <svg width="108" height="108" viewBox="0 0 29 29" shape-rendering="crispEdges">
+          <rect width="29" height="29" fill="#FFFFFF"/>
+          <path fill="#09090B" d="M2 2h7v7H2zm1 1v5h5V3zm1 1h3v3H4zM20 2h7v7h-7zm1 1v5h5V3zm1 1h3v3h-3zM2 20h7v7H2zm1 1v5h5v-5zm1 1h3v3H4zM11 2h2v2h-2zm4 0h2v4h-2zm-4 4h3v2h-3zm6 2h2v3h-2zm-6 3h4v2h-4zm6 2h3v2h-3zm5-2h3v3h-3zm-20 4h3v2H2zm5 0h4v3H7zm6 0h2v4h-2zm4 2h3v2h-3zm5 0h3v4h-3zm-11 4h3v2h-3zm5 2h4v3h-4zm5 2h2v2h-2zm-8 1h2v2h-2z"/>
+        </svg>
+      `;
+    }
+
+    function renderDeviceTab(tab, isDesktop) {
+      if (tab === 'send') {
+        const peerName = isDesktop ? 'Redmi Note 9 Pro' : 'Makarios-PC';
+        const peerIp = isDesktop ? '192.168.1.42:45846 · Android' : '192.168.1.14:45846 · Windows';
+        return `
+          <div>
+            <div class="app-h2">${t('tabSend')}</div>
+            <div class="app-sub mono">${isDesktop ? '192.168.1.14:45846' : '192.168.1.42:45846'}</div>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-tile" type="button" onclick="startSimulation()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>${t('quickFiles')}</span>
+            </button>
+            <button class="quick-tile" type="button" onclick="switchBothTabs('library')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>${t('quickPhotos')}</span>
+            </button>
+            <button class="quick-tile" type="button" onclick="switchBothTabs('web')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>${t('tabWeb')}</span>
+            </button>
+          </div>
+          <div class="card-flat">
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">${t('nearbyLabel')}</div>
+            <div class="peer-row">
+              <div class="peer-left">
+                <div class="peer-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/></svg>
+                </div>
+                <div>
+                  <div class="peer-name">${peerName} <span class="tag-sq">${t('trustedBadge')}</span></div>
+                  <div class="peer-meta mono">${peerIp}</div>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="button" style="padding:7px 11px;font-size:0.76rem;" onclick="startSimulation()">
+                ${t('sendAction')}
+              </button>
+            </div>
+          </div>
+          ${isDesktop ? `
+            <div class="transfer-pill ${state.transferActive || state.transferDone ? 'visible' : ''}" id="desktopTransferPill">
+              <div class="transfer-pill-top">
+                <strong class="mono" style="font-size:0.78rem;">movex_demo_4k.mp4 (64 MB)</strong>
+                <span class="mono" id="desktopSpeedText" style="color:var(--accent);font-weight:600;">
+                  ${state.transferDone ? '100% · 95.4 MB/s' : `${state.transferPercent}% · 95.4 MB/s`}
+                </span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="desktopProgressFill" style="width:${state.transferPercent}%"></div>
+              </div>
+              <div style="font-size:0.74rem;color:var(--text-muted);">
+                ${state.transferDone ? t('completedMsg') : t('sendingNow')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      if (tab === 'web') {
+        return `
+          <div>
+            <div class="app-h2">${t('portalTitle')}</div>
+            <div class="app-sub">${t('portalSub')}</div>
+          </div>
+          <div class="card-flat" style="text-align:center;">
+            <div class="qr-box">${qrSvg()}</div>
+            <div class="mono" style="margin-top:10px;font-size:0.78rem;color:var(--accent);">http://192.168.1.14:45846</div>
+            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:8px;">${t('pinLabel')}</div>
+            <div class="pin-row mono">
+              <div class="pin-digit">4</div>
+              <div class="pin-digit">8</div>
+              <div class="pin-digit">2</div>
+              <div class="pin-digit">9</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'library') {
+        return `
+          <div>
+            <div class="app-h2">${t('tabLibrary')}</div>
+            <div class="app-sub">${t('quickPhotos')} · ${t('quickApps')}</div>
+          </div>
+          <div class="seg-bar">
+            <button class="seg-btn ${state.compressMode === 'original' ? 'active' : ''}" type="button" onclick="setCompress('original')">${t('compressOrig')}</button>
+            <button class="seg-btn ${state.compressMode === 'balanced' ? 'active' : ''}" type="button" onclick="setCompress('balanced')">${t('compressBal')}</button>
+            <button class="seg-btn ${state.compressMode === 'compact' ? 'active' : ''}" type="button" onclick="setCompress('compact')">${t('compressCmp')}</button>
+          </div>
+          <div class="card-flat">
+            <div class="peer-row">
+              <div>
+                <div class="peer-name">WhatsApp <span class="tag-sq">Split APK</span></div>
+                <div class="peer-meta mono">com.whatsapp · 62.4 MB (.apks)</div>
+              </div>
+              <span class="tag-sq">APK</span>
+            </div>
+            <div class="peer-row">
+              <div>
+                <div class="peer-name">Telegram <span class="tag-sq">APK</span></div>
+                <div class="peer-meta mono">org.telegram.messenger · 54.1 MB</div>
+              </div>
+              <span class="tag-sq">APK</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // inbox
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="app-h2">${t('tabInbox')}</div>
+            <div class="app-sub">${t('inboxSorted')}</div>
+          </div>
+          <span class="tag-sq mono">${state.inboxItems.length}</span>
+        </div>
+        <div class="card-flat">
+          ${state.inboxItems.map(item => `
+            <div class="peer-row">
+              <div style="min-width:0;">
+                <div class="peer-name mono" style="font-size:0.8rem;">${item.name}</div>
+                <div class="peer-meta">${item.folder} · <span class="mono">${item.size}</span></div>
+              </div>
+              <span class="tag-sq">${item.folder}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.setAttribute('data-theme', state.theme);
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+      });
+
+      document.getElementById('langBtn').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
+      document.getElementById('themeBtn').textContent = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+
+      document.getElementById('desktopContent').innerHTML = renderDeviceTab(state.desktopTab, true);
+      document.getElementById('phoneContent').innerHTML = renderDeviceTab(state.phoneTab, false);
+
+      document.querySelectorAll('#desktopNav .nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.desktopTab);
+      });
+      document.querySelectorAll('#phoneNav .phone-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.phoneTab);
+      });
+    }
+
+    function setCompress(mode) {
+      state.compressMode = mode;
+      renderAll();
+    }
+
+    function switchBothTabs(tab) {
+      state.desktopTab = tab;
+      state.phoneTab = tab;
+      renderAll();
+    }
+
+    function startSimulation() {
+      if (state.transferActive) return;
+      state.desktopTab = 'send';
+      state.phoneTab = 'send';
+      state.transferDone = false;
+      state.transferPercent = 0;
+      renderAll();
+      document.getElementById('approvalSheet').classList.add('open');
+    }
+
+    function runTransferAnimation() {
+      document.getElementById('approvalSheet').classList.remove('open');
+      state.transferActive = true;
+      state.transferPercent = 0;
+      renderAll();
+
+      const phonePill = document.getElementById('phoneTransferPill');
+      const phoneFill = document.getElementById('phoneProgressFill');
+      const phoneSpeed = document.getElementById('phoneSpeedText');
+      phonePill.classList.add('visible');
+
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        state.transferPercent = Math.min(100, state.transferPercent + 8);
+        const speed = (92.1 + Math.random() * 6.4).toFixed(1);
+
+        const dFill = document.getElementById('desktopProgressFill');
+        const dSpeed = document.getElementById('desktopSpeedText');
+        if (dFill) dFill.style.width = state.transferPercent + '%';
+        if (dSpeed) dSpeed.textContent = `${state.transferPercent}% · ${speed} MB/s`;
+
+        phoneFill.style.width = state.transferPercent + '%';
+        phoneSpeed.textContent = `${state.transferPercent}% · ${speed} MB/s`;
+
+        if (state.transferPercent >= 100) {
+          clearInterval(timerId);
+          state.transferActive = false;
+          state.transferDone = true;
+          if (!state.inboxItems.some(i => i.name === 'movex_demo_4k.mp4')) {
+            state.inboxItems.unshift({
+              name: 'movex_demo_4k.mp4',
+              folder: 'Videos',
+              size: '64.0 MB',
+            });
+          }
+          state.phoneTab = 'inbox';
+          renderAll();
+          setTimeout(() => phonePill.classList.remove('visible'), 1600);
+        }
+      }, 75);
+    }
+
+    document.getElementById('langBtn').addEventListener('click', () => {
+      state.lang = state.lang === 'ar' ? 'en' : 'ar';
+      renderAll();
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      renderAll();
+    });
+
+    document.getElementById('simulateTransferBtn').addEventListener('click', startSimulation);
+    document.getElementById('acceptBtn').addEventListener('click', runTransferAnimation);
+    document.getElementById('declineBtn').addEventListener('click', () => {
+      document.getElementById('approvalSheet').classList.remove('open');
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+      clearInterval(timerId);
+      state.transferActive = false;
+      state.transferDone = false;
+      state.transferPercent = 0;
+      state.desktopTab = 'send';
+      state.phoneTab = 'send';
+      state.inboxItems = state.inboxItems.filter(i => i.name !== 'movex_demo_4k.mp4');
+      document.getElementById('approvalSheet').classList.remove('open');
+      document.getElementById('phoneTransferPill').classList.remove('visible');
+      renderAll();
+    });
+
+    document.querySelectorAll('#desktopNav .nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.desktopTab = btn.dataset.tab;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('#phoneNav .phone-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.phoneTab = btn.dataset.tab;
+        renderAll();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -32,6 +32,7 @@ class LanHttpTransport implements TransferTransport {
   })  : _client = client ?? http.Client(),
         _ioHttpClient = HttpClient()
           ..maxConnectionsPerHost = concurrency + 2
+          ..connectionTimeout = const Duration(seconds: 12)
           ..idleTimeout = const Duration(seconds: 30)
           ..autoUncompress = false;
 
@@ -49,6 +50,12 @@ class LanHttpTransport implements TransferTransport {
 
   final Set<String> _pausedIds = {};
   final Set<String> _cancelledIds = {};
+  int _activeTransfers = 0;
+
+  void dispose() {
+    _client.close();
+    _ioHttpClient.close(force: true);
+  }
 
   @override
   String get id => 'lan_http';
@@ -94,10 +101,13 @@ class LanHttpTransport implements TransferTransport {
     final requestedTotalChunks =
         math.max(1, (fileSize / requestedChunkSize).ceil());
 
-    await _backgroundService.startService(
-      title: 'Movex',
-      body: 'Preparing $fileName...',
-    );
+    _activeTransfers++;
+    if (_activeTransfers == 1) {
+      await _backgroundService.startService(
+        title: 'Movex',
+        body: 'Preparing $fileName...',
+      );
+    }
 
     try {
       String? fullSha;
@@ -106,22 +116,24 @@ class LanHttpTransport implements TransferTransport {
       }
 
       final initUri = Uri.parse('${peer.baseUrl}/api/v1/transfers/init');
-      final initResp = await _client.post(
-        initUri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'transferId': transferId,
-          'senderDeviceId': _identity.deviceId,
-          'senderAlias': _identity.deviceAlias,
-          'senderPlatform': _identity.platformName,
-          'senderFingerprint': _identity.fingerprint,
-          'fileName': fileName,
-          'fileSize': fileSize,
-          'chunkSize': requestedChunkSize,
-          'totalChunks': requestedTotalChunks,
-          'sha256': ?fullSha,
-        }),
-      );
+      final initResp = await _client
+          .post(
+            initUri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'transferId': transferId,
+              'senderDeviceId': _identity.deviceId,
+              'senderAlias': _identity.deviceAlias,
+              'senderPlatform': _identity.platformName,
+              'senderFingerprint': _identity.fingerprint,
+              'fileName': fileName,
+              'fileSize': fileSize,
+              'chunkSize': requestedChunkSize,
+              'totalChunks': requestedTotalChunks,
+              'sha256': ?fullSha,
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
 
       if (initResp.statusCode == 403) {
         throw const HttpException('Transfer declined by receiving device');
@@ -134,8 +146,9 @@ class LanHttpTransport implements TransferTransport {
       }
 
       final initJson = jsonDecode(initResp.body) as Map<String, dynamic>;
-      final chunkSize =
+      final rawChunkSize =
           (initJson['chunkSize'] as num?)?.toInt() ?? requestedChunkSize;
+      final chunkSize = rawChunkSize.clamp(64 * 1024, 32 * 1024 * 1024);
       final totalChunks = math.max(1, (fileSize / chunkSize).ceil());
       final receivedChunks =
           (initJson['receivedChunks'] as List<dynamic>? ?? const [])
@@ -179,13 +192,14 @@ class LanHttpTransport implements TransferTransport {
           ),
         );
 
+        final permille =
+            ((bytesTransferred / math.max(1, fileSize)) * 1000).round().clamp(0, 1000);
         unawaited(
           _backgroundService.updateProgress(
             title: fileName,
-            body:
-                '${((bytesTransferred / math.max(1, fileSize)) * 100).round()}%',
-            progress: bytesTransferred,
-            max: math.max(1, fileSize),
+            body: '${(permille / 10).round()}%',
+            progress: permille,
+            max: 1000,
           ),
         );
       }
@@ -258,13 +272,15 @@ class LanHttpTransport implements TransferTransport {
 
       final completeUri =
           Uri.parse('${peer.baseUrl}/api/v1/transfers/$transferId/complete');
-      final completeResp = await _client.post(
-        completeUri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'sha256': ?fullSha,
-        }),
-      );
+      final completeResp = await _client
+          .post(
+            completeUri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'sha256': ?fullSha,
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
       if (completeResp.statusCode != 200) {
         throw HttpException(
           'Transfer completion failed (${completeResp.statusCode}): ${completeResp.body}',
@@ -280,7 +296,12 @@ class LanHttpTransport implements TransferTransport {
         savedPath: completeJson['savedPath'] as String?,
       );
     } finally {
-      await _backgroundService.stopService();
+      _pausedIds.remove(transferId);
+      _cancelledIds.remove(transferId);
+      _activeTransfers = math.max(0, _activeTransfers - 1);
+      if (_activeTransfers == 0) {
+        await _backgroundService.stopService();
+      }
     }
   }
 
@@ -303,9 +324,13 @@ class LanHttpTransport implements TransferTransport {
       if (_pausedIds.contains(transferId)) {
         throw const TransferPausedException();
       }
+      HttpClientRequest? req;
       try {
-        final req = await _ioHttpClient.putUrl(uri);
+        req = await _ioHttpClient
+            .putUrl(uri)
+            .timeout(const Duration(seconds: 20));
         req.persistentConnection = true;
+        req.bufferOutput = false;
         req.headers.set(HttpHeaders.contentTypeHeader, 'application/octet-stream');
         if (chunkSha256 != null) {
           req.headers.set('X-Chunk-Sha256', chunkSha256);
@@ -313,7 +338,7 @@ class LanHttpTransport implements TransferTransport {
         req.contentLength = bytes.length;
         req.add(bytes);
 
-        final resp = await req.close();
+        final resp = await req.close().timeout(const Duration(seconds: 30));
         if (resp.statusCode == 200) {
           await resp.drain<void>();
           return;
@@ -324,6 +349,9 @@ class LanHttpTransport implements TransferTransport {
           uri: uri,
         );
       } catch (e) {
+        try {
+          req?.abort();
+        } catch (_) {}
         lastError = e;
       }
       if (attempt < AppConstants.maxChunkRetries) {
@@ -333,7 +361,7 @@ class LanHttpTransport implements TransferTransport {
     throw lastError ?? const HttpException('Chunk upload failed');
   }
 
-  Future<String> _computeFileSha256InIsolate(String filePath) {
+  static Future<String> _computeFileSha256InIsolate(String filePath) {
     return Isolate.run(() async {
       final digest = await sha256.bind(File(filePath).openRead()).first;
       return digest.toString();

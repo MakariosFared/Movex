@@ -1,7 +1,7 @@
 /// Global protocol, network, and chunking constants for Movex.
 abstract final class AppConstants {
   static const String appName = 'Movex';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
   static const String githubOwner = 'MakariosFared';
   static const String githubRepo = 'Movex';
   static const String githubReleasesUrl =
@@ -14,8 +14,8 @@ abstract final class AppConstants {
 
   /// Default chunk size (1 MB) used for small files and Web Portal uploads.
   static const int chunkSizeBytes = 1024 * 1024; // 1 MB
-  static const int mediumChunkSizeBytes = 4 * 1024 * 1024; // 4 MB (>= 16 MB)
-  static const int largeChunkSizeBytes = 8 * 1024 * 1024; // 8 MB (>= 100 MB)
+  static const int mediumChunkSizeBytes = 2 * 1024 * 1024; // 2 MB (>= 12 MB)
+  static const int largeChunkSizeBytes = 4 * 1024 * 1024; // 4 MB (>= 64 MB)
 
   /// Number of concurrent pipelined HTTP chunk uploads per file transfer.
   static const int parallelChunkConcurrency = 4;
@@ -36,8 +36,8 @@ abstract final class AppConstants {
   /// Picks an adaptive chunk size to minimize HTTP round-trips on large files
   /// while keeping memory usage bounded and resume granularity practical.
   static int optimalChunkSizeForFile(int fileSize) {
-    if (fileSize >= 100 * 1024 * 1024) return largeChunkSizeBytes;
-    if (fileSize >= 16 * 1024 * 1024) return mediumChunkSizeBytes;
+    if (fileSize >= 64 * 1024 * 1024) return largeChunkSizeBytes;
+    if (fileSize >= 12 * 1024 * 1024) return mediumChunkSizeBytes;
     return chunkSizeBytes;
   }
 }

@@ -113,6 +113,17 @@ class _StagingSession {
     return next;
   }
 
+  /// Serializes `.meta.json` checkpoint writes onto the session chain so
+  /// parallel chunks never race on Windows/Android file handles.
+  Future<void> writeMetaSnapshot() {
+    final payload = jsonEncode(toJson());
+    final next = _writeChain.then((_) async {
+      await File(metaFilePath).writeAsString(payload, flush: false);
+    });
+    _writeChain = next.catchError((_) {});
+    return next;
+  }
+
   /// Flushes pending writes and closes the underlying file handle.
   Future<void> closeFile() async {
     await _writeChain;
@@ -201,13 +212,19 @@ class MovexLocalServer {
   int _port = AppConstants.defaultHttpPort;
   bool _portalEnabled = true;
   bool _pinRequired = false;
-  String _pin = '4829';
+  String _pin = (1000 + math.Random.secure().nextInt(9000)).toString();
   String? _cachedPortalHtml;
 
   final Set<String> _validTokens = {};
   final Map<String, _StagingSession> _sessions = {};
+  final Set<String> _completingIds = {};
   final List<WebSocketChannel> _wsClients = [];
   final _transferUpdates = StreamController<TransferTask>.broadcast();
+
+  static final RegExp _validTransferIdPattern =
+      RegExp(r'^[a-zA-Z0-9_\-]{1,128}$');
+  static const int _minChunkSize = 64 * 1024;
+  static const int _maxChunkSize = 32 * 1024 * 1024;
 
   Future<IncomingTransferDecision> Function(IncomingTransferRequest request)?
       onIncomingTransferRequest;
@@ -414,8 +431,17 @@ class MovexLocalServer {
       final fileSize = (body['fileSize'] as num?)?.toInt() ?? 0;
       final chunkSize =
           (body['chunkSize'] as num?)?.toInt() ?? AppConstants.chunkSizeBytes;
+      if (fileSize < 0) {
+        return _jsonError(400, 'Invalid fileSize');
+      }
+      if (chunkSize < _minChunkSize || chunkSize > _maxChunkSize) {
+        return _jsonError(400, 'Invalid chunkSize');
+      }
       final totalChunks = (body['totalChunks'] as num?)?.toInt() ??
           math.max(1, (fileSize / chunkSize).ceil());
+      if (totalChunks < 1) {
+        return _jsonError(400, 'Invalid totalChunks');
+      }
       final expectedSha256 = body['sha256'] as String?;
 
       final stagingDir = _stagingDirOverride ?? await _smartInbox.getStagingDirectory();
@@ -524,6 +550,12 @@ class MovexLocalServer {
     String id,
     String indexStr,
   ) async {
+    if (!_validTransferIdPattern.hasMatch(id)) {
+      return _jsonError(400, 'Invalid transfer ID');
+    }
+    if (_completingIds.contains(id)) {
+      return _jsonError(409, 'Transfer is already completing');
+    }
     final index = int.tryParse(indexStr);
     if (index == null || index < 0) {
       return _jsonError(400, 'Invalid chunk index');
@@ -534,6 +566,9 @@ class MovexLocalServer {
       final stagingDir =
           _stagingDirOverride ?? await _smartInbox.getStagingDirectory();
       final metaFile = File(p.join(stagingDir.path, '$id.meta.json'));
+      if (!p.isWithin(stagingDir.path, metaFile.path)) {
+        return _jsonError(400, 'Invalid transfer ID');
+      }
       session = _StagingSession.fromFile(metaFile);
       if (session != null) _sessions[id] = session;
     }
@@ -544,9 +579,13 @@ class MovexLocalServer {
       return _jsonError(400, 'Chunk index out of bounds');
     }
 
+    final maxAllowedBytes = math.max(session.chunkSize, _minChunkSize);
     final builder = BytesBuilder(copy: false);
     await for (final part in request.read()) {
       builder.add(part);
+      if (builder.length > maxAllowedBytes) {
+        return _jsonError(413, 'Chunk exceeds allowed chunkSize');
+      }
     }
     final bytes = builder.takeBytes();
 
@@ -575,10 +614,7 @@ class MovexLocalServer {
         now.difference(session.lastMetaFlush) >=
             AppConstants.metaFlushInterval) {
       session.lastMetaFlush = now;
-      await File(session.metaFilePath).writeAsString(
-        jsonEncode(session.toJson()),
-        flush: false,
-      );
+      await session.writeMetaSnapshot();
     }
 
     if (isFinalChunk ||
@@ -616,114 +652,162 @@ class MovexLocalServer {
   }
 
   Future<Response> _handleTransferComplete(Request request, String id) async {
-    var session = _sessions[id];
-    if (session == null) {
-      final stagingDir =
-          _stagingDirOverride ?? await _smartInbox.getStagingDirectory();
-      final metaFile = File(p.join(stagingDir.path, '$id.meta.json'));
-      session = _StagingSession.fromFile(metaFile);
+    if (!_validTransferIdPattern.hasMatch(id)) {
+      return _jsonError(400, 'Invalid transfer ID');
     }
-    if (session == null) {
-      return _jsonError(404, 'Transfer session not found');
+    if (!_completingIds.add(id)) {
+      return _jsonError(409, 'Transfer completion already in progress');
     }
-
-    if (session.fileSize > 0 &&
-        session.receivedChunks.length < session.totalChunks) {
-      return _jsonError(
-        409,
-        'Missing chunks (${session.receivedChunks.length}/${session.totalChunks})',
-      );
-    }
-
-    String? bodySha;
     try {
-      final raw = await request.readAsString();
-      if (raw.trim().isNotEmpty) {
-        final json = jsonDecode(raw) as Map<String, dynamic>;
-        bodySha = json['sha256'] as String?;
+      var session = _sessions[id];
+      if (session == null) {
+        final stagingDir =
+            _stagingDirOverride ?? await _smartInbox.getStagingDirectory();
+        final metaFile = File(p.join(stagingDir.path, '$id.meta.json'));
+        if (!p.isWithin(stagingDir.path, metaFile.path)) {
+          return _jsonError(400, 'Invalid transfer ID');
+        }
+        session = _StagingSession.fromFile(metaFile);
       }
-    } catch (_) {
-      // Optional body.
-    }
-
-    await session.closeFile();
-
-    final expectedSha = bodySha ?? session.expectedSha256;
-    final partFile = File(session.partFilePath);
-    if (!await partFile.exists()) {
-      return _jsonError(500, 'Staged file missing');
-    }
-
-    if (expectedSha != null && expectedSha.isNotEmpty) {
-      final partPath = partFile.path;
-      final actualSha = await Isolate.run(() async {
-        final digest = await sha256.bind(File(partPath).openRead()).first;
-        return digest.toString();
-      });
-      if (actualSha != expectedSha) {
-        return _jsonError(422, 'Full file SHA-256 verification failed');
+      if (session == null) {
+        return _jsonError(404, 'Transfer session not found');
       }
-    }
 
-    final baseDir = await _smartInbox.getBaseDirectory();
-    final targetFile = await _smartInbox.resolveTargetFile(
-      baseDir: baseDir,
-      fileName: session.fileName,
-      autoSort: _smartInbox.autoSort,
-    );
-
-    try {
-      await partFile.rename(targetFile.path);
-    } on FileSystemException {
-      await partFile.copy(targetFile.path);
-      await partFile.delete();
-    }
-
-    final metaFile = File(session.metaFilePath);
-    if (await metaFile.exists()) {
-      await metaFile.delete();
-    }
-    _sessions.remove(id);
-
-    if (_smartInbox.isAppPrivateAndroidPath(targetFile.path)) {
-      try {
-        final category = _smartInbox.categorizeFileName(targetFile.path).folderName.toLowerCase();
-        final mime = lookupMimeType(targetFile.path) ?? 'application/octet-stream';
-        await _apkManager.exportToPublicStorage(
-          sourcePath: targetFile.path,
-          fileName: p.basename(targetFile.path),
-          mimeType: mime,
-          category: category,
+      if (session.fileSize > 0 &&
+          session.receivedChunks.length < session.totalChunks) {
+        return _jsonError(
+          409,
+          'Missing chunks (${session.receivedChunks.length}/${session.totalChunks})',
         );
-      } catch (_) {
-        // Best-effort public MediaStore copy; file is already saved in Smart Inbox.
       }
+
+      String? bodySha;
+      try {
+        final raw = await request.readAsString();
+        if (raw.trim().isNotEmpty) {
+          final json = jsonDecode(raw) as Map<String, dynamic>;
+          bodySha = json['sha256'] as String?;
+        }
+      } catch (_) {
+        // Optional body.
+      }
+
+      await session.closeFile();
+
+      final expectedSha = bodySha ?? session.expectedSha256;
+      final partFile = File(session.partFilePath);
+      if (!await partFile.exists()) {
+        return _jsonError(500, 'Staged file missing');
+      }
+
+      if (expectedSha != null && expectedSha.isNotEmpty) {
+        final actualSha = await _hashFileInIsolate(partFile.path);
+        if (actualSha != expectedSha) {
+          return _jsonError(422, 'Full file SHA-256 verification failed');
+        }
+      }
+
+      final baseDir = await _smartInbox.getBaseDirectory();
+      final targetFile = await _smartInbox.resolveTargetFile(
+        baseDir: baseDir,
+        fileName: session.fileName,
+        autoSort: _smartInbox.autoSort,
+      );
+
+      try {
+        await partFile.rename(targetFile.path);
+      } on FileSystemException {
+        await partFile.copy(targetFile.path);
+        await partFile.delete();
+      }
+
+      final metaFile = File(session.metaFilePath);
+      if (await metaFile.exists()) {
+        await metaFile.delete();
+      }
+      _sessions.remove(id);
+
+      if (Platform.isAndroid) {
+        final categoryEnum = _smartInbox.categorizeFileName(targetFile.path);
+        final category = categoryEnum.folderName.toLowerCase();
+        final isGalleryMedia = category == 'pictures' ||
+            category == 'videos' ||
+            category == 'audio';
+        if (isGalleryMedia || _smartInbox.isAppPrivateAndroidPath(targetFile.path)) {
+          final mime = _resolveMediaMimeType(targetFile.path, category);
+          Future<void> exportFuture() async {
+            try {
+              await _apkManager.exportToPublicStorage(
+                sourcePath: targetFile.path,
+                fileName: p.basename(targetFile.path),
+                mimeType: mime,
+                category: category,
+              );
+            } catch (_) {
+              // Best-effort MediaStore export; file is already saved in Smart Inbox.
+            }
+          }
+
+          if (session.fileSize <= 25 * 1024 * 1024) {
+            await exportFuture();
+          } else {
+            unawaited(exportFuture());
+          }
+        }
+      }
+
+      final completedTask = TransferTask(
+        transferId: session.transferId,
+        direction: TransferDirection.receive,
+        fileName: session.fileName,
+        fileSize: session.fileSize,
+        bytesTransferred: session.fileSize,
+        totalChunks: session.totalChunks,
+        completedChunks: session.totalChunks,
+        speedBytesPerSec: 0,
+        status: TransferStatus.completed,
+        peerAlias: session.senderAlias,
+        peerDeviceId: session.senderDeviceId,
+        savedFilePath: targetFile.path,
+        sha256: expectedSha,
+      );
+      _emitTransfer(completedTask);
+      onTransferCompleted?.call(targetFile.path);
+
+      return _jsonOk({
+        'status': 'completed',
+        'fileName': p.basename(targetFile.path),
+        'savedPath': targetFile.path,
+        if (expectedSha != null && expectedSha.isNotEmpty) 'sha256': expectedSha,
+      });
+    } finally {
+      _completingIds.remove(id);
     }
+  }
 
-    final completedTask = TransferTask(
-      transferId: session.transferId,
-      direction: TransferDirection.receive,
-      fileName: session.fileName,
-      fileSize: session.fileSize,
-      bytesTransferred: session.fileSize,
-      totalChunks: session.totalChunks,
-      completedChunks: session.totalChunks,
-      speedBytesPerSec: 0,
-      status: TransferStatus.completed,
-      peerAlias: session.senderAlias,
-      peerDeviceId: session.senderDeviceId,
-      savedFilePath: targetFile.path,
-      sha256: expectedSha,
-    );
-    _emitTransfer(completedTask);
-    onTransferCompleted?.call(targetFile.path);
-
-    return _jsonOk({
-      'status': 'completed',
-      'fileName': p.basename(targetFile.path),
-      'savedPath': targetFile.path,
-      if (expectedSha != null && expectedSha.isNotEmpty) 'sha256': expectedSha,
-    });
+  static String _resolveMediaMimeType(String filePath, String category) {
+    final ext = p.extension(filePath).toLowerCase();
+    const explicit = <String, String>{
+      '.heic': 'image/heic',
+      '.heif': 'image/heif',
+      '.webp': 'image/webp',
+      '.avif': 'image/avif',
+      '.mkv': 'video/x-matroska',
+      '.m4v': 'video/x-m4v',
+      '.avi': 'video/x-msvideo',
+      '.flac': 'audio/flac',
+      '.opus': 'audio/opus',
+      '.m4a': 'audio/mp4',
+    };
+    if (explicit.containsKey(ext)) return explicit[ext]!;
+    final detected = lookupMimeType(filePath);
+    if (detected != null && detected.isNotEmpty) return detected;
+    return switch (category) {
+      'pictures' => 'image/jpeg',
+      'videos' => 'video/mp4',
+      'audio' => 'audio/mpeg',
+      _ => 'application/octet-stream',
+    };
   }
 
   Response _handlePortalSharedList(Request request) {
@@ -871,13 +955,42 @@ class MovexLocalServer {
     final encodedName = Uri.encodeComponent(downloadName);
 
     if (rangeHeader != null && rangeHeader.startsWith('bytes=')) {
+      if (totalLength == 0) {
+        return Response(
+          416,
+          headers: {'Content-Range': 'bytes */0'},
+        );
+      }
       final spec = rangeHeader.substring(6).split('-');
-      final start = int.tryParse(spec[0]) ?? 0;
-      final end = (spec.length > 1 && spec[1].isNotEmpty)
-          ? int.tryParse(spec[1]) ?? (totalLength - 1)
-          : (totalLength - 1);
+      int start;
+      int end;
+      if (spec.length == 2 && spec[0].isEmpty && spec[1].isNotEmpty) {
+        // RFC 9110 suffix range: bytes=-500
+        final suffix = int.tryParse(spec[1]);
+        if (suffix == null || suffix <= 0) {
+          return Response(
+            416,
+            headers: {'Content-Range': 'bytes */$totalLength'},
+          );
+        }
+        start = math.max(0, totalLength - suffix);
+        end = totalLength - 1;
+      } else {
+        final parsedStart = int.tryParse(spec[0]);
+        final parsedEnd = (spec.length > 1 && spec[1].isNotEmpty)
+            ? int.tryParse(spec[1])
+            : (totalLength - 1);
+        if (parsedStart == null || parsedEnd == null || parsedStart < 0) {
+          return Response(
+            416,
+            headers: {'Content-Range': 'bytes */$totalLength'},
+          );
+        }
+        start = parsedStart;
+        end = parsedEnd;
+      }
 
-      if (start >= totalLength || start > end) {
+      if (start < 0 || start >= totalLength || start > end) {
         return Response(
           416,
           headers: {'Content-Range': 'bytes */$totalLength'},
@@ -927,6 +1040,13 @@ class MovexLocalServer {
         _wsClients.remove(client);
       }
     }
+  }
+
+  static Future<String> _hashFileInIsolate(String filePath) {
+    return Isolate.run(() async {
+      final digest = await sha256.bind(File(filePath).openRead()).first;
+      return digest.toString();
+    });
   }
 
   Response _jsonOk(Map<String, dynamic> data) {

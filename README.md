@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="./assets/linkedin_banner.png" alt="Movex — Fast Local Transfer for Android & Windows" width="100%" />
+</p>
+
 # Movex
 
 Fast, open-source, cross-platform local data transfer across **Android, Windows, iOS, macOS, Linux**, and any browser via a **Zero-Install Web Portal**.
+
+> 🌐 **[Try the Interactive Web Showcase & Simulator](https://makariosfared.github.io/Movex/)** · 📥 **[Download Latest Release](https://github.com/MakariosFared/Movex/releases/latest)**
 
 No cables, no internet required, no file-size limits, and no account sign-in.
 
@@ -12,9 +18,9 @@ Grab the latest pre-built binaries from the **[GitHub Releases](../../releases/l
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| **Android (Modern 64-bit)** | `Movex-v1.0.0-Android-arm64.apk` | Recommended for almost all Android phones (smallest size) |
-| **Android (Universal)** | `Movex-v1.0.0-Android-universal.apk` | Works on all Android CPU architectures |
-| **Windows (64-bit)** | `Movex-v1.0.0-Windows-x64.zip` | Extract and run `movex.exe` (allow Private Network in Windows Firewall) |
+| **Android (Modern 64-bit)** | `Movex-v1.0.1-Android-arm64.apk` | Recommended for almost all Android phones (smallest size) |
+| **Android (Universal)** | `Movex-v1.0.1-Android-universal.apk` | Works on all Android CPU architectures |
+| **Windows (64-bit)** | `Movex-v1.0.1-Windows-x64.zip` | Extract and run `movex.exe` (allow Private Network in Windows Firewall) |
 
 > **Security Note:** Because Movex is an independent open-source app not yet signed with a paid Microsoft/Play Store certificate, Windows SmartScreen or Android may show an "Unknown source / publisher" prompt on first install. You can inspect the full source code in this repository or build it yourself below.
 
