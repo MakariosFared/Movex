@@ -1,6 +1,13 @@
 /// Global protocol, network, and chunking constants for Movex.
 abstract final class AppConstants {
   static const String appName = 'Movex';
+  static const String appVersion = '1.0.0';
+  static const String githubOwner = 'MakariosFared';
+  static const String githubRepo = 'Movex';
+  static const String githubReleasesUrl =
+      'https://github.com/$githubOwner/$githubRepo/releases/latest';
+  static const String githubLatestReleaseApi =
+      'https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest';
   static const String protocolVersion = 'movex/1';
   static const int discoveryPort = 45845;
   static const int defaultHttpPort = 45846;

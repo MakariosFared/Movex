@@ -5,9 +5,11 @@ import 'package:movex/core/di/service_locator.dart';
 import 'package:movex/core/l10n/app_strings.dart';
 import 'package:movex/core/l10n/locale_cubit.dart';
 import 'package:movex/core/services/device_identity_service.dart';
+import 'package:movex/core/services/update_checker_service.dart';
 import 'package:movex/core/theme/app_theme.dart';
 import 'package:movex/core/widgets/movex_logo.dart';
 import 'package:movex/core/widgets/square_tag.dart';
+import 'package:movex/core/widgets/update_available_dialog.dart';
 import 'package:movex/features/app_manager/presentation/cubit/apps_cubit.dart';
 import 'package:movex/features/discovery/presentation/cubit/discovery_cubit.dart';
 import 'package:movex/features/discovery/presentation/pages/nearby_page.dart';
@@ -43,6 +45,14 @@ class _MovexShellPageState extends State<MovexShellPage> {
     context.read<InboxCubit>().refresh();
     context.read<AppsCubit>().loadLocalApps();
     context.read<GalleryCubit>().loadLocalGallery();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForAppUpdate());
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    final release = await sl<UpdateCheckerService>().checkForUpdate();
+    if (!mounted || release == null) return;
+    final s = AppStrings(context.read<LocaleCubit>().state);
+    await showUpdateAvailableDialog(context, release: release, strings: s);
   }
 
   void _openSettings() {

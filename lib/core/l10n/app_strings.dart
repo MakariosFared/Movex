@@ -171,4 +171,21 @@ class AppStrings {
   String get changeFolder => t('تغيير المجلد', 'Change folder');
   String get trustedDevicesTitle => t('الأجهزة الموثوقة', 'Trusted devices');
   String get noTrustedDevices => t('لا توجد أجهزة موثوقة', 'No trusted devices');
+
+  // App Updates
+  String get updatesTitle => t('التحديثات', 'Updates');
+  String get currentVersionLabel => t('الإصدار الحالي', 'Current version');
+  String get checkForUpdates => t('التحقق من التحديثات', 'Check for updates');
+  String get checkingUpdates => t('جاري الفحص...', 'Checking...');
+  String get upToDateMessage => t('أنت تستخدم أحدث إصدار من Movex', 'You are on the latest version');
+  String get updateAvailableTitle => t('تحديث جديد متاح', 'Update available');
+  String get updateNow => t('تحديث الآن', 'Update now');
+  String get downloadUpdate => t('تحميل التحديث', 'Download update');
+  String get downloadingUpdate => t('جاري تحميل التحديث...', 'Downloading update...');
+  String get later => t('لاحقاً', 'Later');
+  String get skipVersion => t('تجاهل هذا الإصدار', 'Skip version');
+  String get updateDownloadFailed => t(
+        'تعذر تحميل التحديث، يمكنك التحميل من GitHub',
+        'Download failed. You can download from GitHub.',
+      );
 }

@@ -2,14 +2,17 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:movex/core/constants/app_constants.dart';
 import 'package:movex/core/di/service_locator.dart';
 import 'package:movex/core/l10n/app_strings.dart';
 import 'package:movex/core/l10n/locale_cubit.dart';
 import 'package:movex/core/services/device_identity_service.dart';
+import 'package:movex/core/services/update_checker_service.dart';
 import 'package:movex/core/theme/app_theme.dart';
 import 'package:movex/core/theme/theme_cubit.dart';
 import 'package:movex/core/widgets/empty_state_view.dart';
 import 'package:movex/core/widgets/movex_card.dart';
+import 'package:movex/core/widgets/update_available_dialog.dart';
 import 'package:movex/features/discovery/presentation/cubit/discovery_cubit.dart';
 import 'package:movex/features/smart_inbox/presentation/cubit/inbox_cubit.dart';
 import 'package:movex/features/trusted_devices/presentation/cubit/trusted_devices_cubit.dart';
@@ -24,6 +27,25 @@ class SettingsTrustedPage extends StatefulWidget {
 
 class _SettingsTrustedPageState extends State<SettingsTrustedPage> {
   late final TextEditingController _aliasController;
+  bool _checkingUpdate = false;
+
+  Future<void> _handleCheckUpdate(AppStrings s) async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final release = await sl<UpdateCheckerService>().checkForUpdate(
+      respectSkipped: false,
+    );
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+
+    if (release != null) {
+      await showUpdateAvailableDialog(context, release: release, strings: s);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.upToDateMessage)),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -326,6 +348,43 @@ class _SettingsTrustedPageState extends State<SettingsTrustedPage> {
                     ],
                   ),
                 ),
+              const SizedBox(height: 24),
+              _SectionTitle(s.updatesTitle),
+              const SizedBox(height: 8),
+              MovexCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(MovexIcons.download, color: accent, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.currentVersionLabel,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text('v${AppConstants.appVersion}'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.tonal(
+                      onPressed:
+                          _checkingUpdate ? null : () => _handleCheckUpdate(s),
+                      child: Text(
+                        _checkingUpdate ? s.checkingUpdates : s.checkForUpdates,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

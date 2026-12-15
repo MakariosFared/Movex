@@ -55,8 +55,8 @@ See [PROTOCOL.md](PROTOCOL.md) for the Movex Local Protocol v1 specification.
 ## Build from Source
 
 ```bash
-git clone <your-repo-url>
-cd movex
+git clone https://github.com/MakariosFared/Movex.git
+cd Movex
 flutter pub get
 flutter run
 ```

@@ -3,6 +3,7 @@ import 'package:movex/core/l10n/locale_cubit.dart';
 import 'package:movex/core/network/movex_local_server.dart';
 import 'package:movex/core/services/background_transfer_service.dart';
 import 'package:movex/core/services/device_identity_service.dart';
+import 'package:movex/core/services/update_checker_service.dart';
 import 'package:movex/core/theme/theme_cubit.dart';
 import 'package:movex/features/app_manager/data/apk_manager_service.dart';
 import 'package:movex/features/app_manager/data/apk_packer_service.dart';
@@ -46,6 +47,7 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => ImageCompressorService());
   sl.registerLazySingleton(() => GalleryScannerService(sl(), sl()));
   sl.registerLazySingleton(() => ApkManagerService());
+  sl.registerLazySingleton(() => UpdateCheckerService(sl(), sl()));
   sl.registerLazySingleton(() => ApkPackerService());
   sl.registerLazySingleton(() => UdpDiscoveryService(sl()));
 
