@@ -105,7 +105,12 @@ class NearbyPage extends StatelessWidget {
                   child: _QuickActionTile(
                     icon: MovexIcons.photos,
                     label: s.pickPhotos,
-                    onTap: () => onOpenLibrarySegment(0),
+                    onTap: () => _handleQuickSendFiles(
+                      context,
+                      discovery.peers,
+                      s,
+                      fileType: FileType.media,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -215,7 +220,12 @@ class NearbyPage extends StatelessWidget {
                             label: Text(s.pickFiles),
                           ),
                           OutlinedButton.icon(
-                            onPressed: () => onOpenLibrarySegment(0),
+                            onPressed: () => _handleQuickSendFiles(
+                              context,
+                              discovery.peers,
+                              s,
+                              fileType: FileType.media,
+                            ),
                             icon: Icon(MovexIcons.photos, size: 17),
                             label: Text(s.pickPhotos),
                           ),
@@ -447,9 +457,10 @@ class NearbyPage extends StatelessWidget {
   Future<void> _handleQuickSendFiles(
     BuildContext context,
     List<PeerDevice> peers,
-    AppStrings s,
-  ) async {
-    final result = await FilePicker.pickFiles();
+    AppStrings s, {
+    FileType fileType = FileType.any,
+  }) async {
+    final result = await FilePicker.pickFiles(type: fileType);
     if (result.isEmpty || !context.mounted) return;
     final files = result
         .map((f) => f.path)
@@ -869,6 +880,22 @@ class _TransferRow extends StatelessWidget {
     final pct = (task.progress * 100).round();
     final isSender = task.direction == TransferDirection.send;
 
+    final statusBadgeLabel = switch (task.status) {
+      TransferStatus.completed => strings.statusCompleted,
+      TransferStatus.paused => strings.statusPaused,
+      TransferStatus.cancelled => strings.statusCancelled,
+      TransferStatus.failed => strings.statusFailed,
+      _ => task.speedBytesPerSec > 0
+          ? AppStrings.formatSpeed(task.speedBytesPerSec)
+          : '$pct%',
+    };
+    final statusIcon = switch (task.status) {
+      TransferStatus.completed => MovexIcons.check,
+      TransferStatus.paused => MovexIcons.pause,
+      TransferStatus.cancelled || TransferStatus.failed => MovexIcons.close,
+      _ => isSender ? MovexIcons.arrowUp : MovexIcons.arrowDown,
+    };
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
@@ -884,9 +911,7 @@ class _TransferRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  isSender
-                      ? MovexIcons.arrowUp
-                      : MovexIcons.arrowDown,
+                  statusIcon,
                   color: color,
                   size: 17,
                 ),
@@ -916,9 +941,7 @@ class _TransferRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SquareTag(
-                label: task.speedBytesPerSec > 0
-                    ? AppStrings.formatSpeed(task.speedBytesPerSec)
-                    : '$pct%',
+                label: statusBadgeLabel,
                 accentColor: color,
               ),
               if (isSender && task.status == TransferStatus.transferring)

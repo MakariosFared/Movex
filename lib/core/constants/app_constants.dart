@@ -1,7 +1,7 @@
 /// Global protocol, network, and chunking constants for Movex.
 abstract final class AppConstants {
   static const String appName = 'Movex';
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.0.2';
   static const String githubOwner = 'MakariosFared';
   static const String githubRepo = 'Movex';
   static const String githubReleasesUrl =

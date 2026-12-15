@@ -305,6 +305,8 @@ class MovexLocalServer {
 
     router.post('/api/v1/transfers/init', _handleTransferInit);
     router.put('/api/v1/transfers/<id>/chunks/<index>', _handleTransferChunk);
+    router.post('/api/v1/transfers/<id>/pause', _handleTransferPause);
+    router.post('/api/v1/transfers/<id>/cancel', _handleTransferCancel);
     router.post('/api/v1/transfers/<id>/complete', _handleTransferComplete);
 
     router.get('/api/v1/portal/shared', _handlePortalSharedList);
@@ -649,6 +651,66 @@ class MovexLocalServer {
       'index': index,
       'receivedCount': session.receivedChunks.length,
     });
+  }
+
+  Future<Response> _handleTransferPause(Request request, String id) async {
+    if (!_validTransferIdPattern.hasMatch(id)) {
+      return _jsonError(400, 'Invalid transfer ID');
+    }
+    final session = _sessions[id];
+    if (session == null) {
+      return _jsonOk({'status': 'paused', 'transferId': id});
+    }
+    await session.writeMetaSnapshot();
+    await session.closeFile();
+    _emitTransfer(
+      TransferTask(
+        transferId: session.transferId,
+        direction: TransferDirection.receive,
+        fileName: session.fileName,
+        fileSize: session.fileSize,
+        bytesTransferred: session.bytesWritten,
+        totalChunks: session.totalChunks,
+        completedChunks: session.receivedChunks.length,
+        speedBytesPerSec: 0,
+        status: TransferStatus.paused,
+        peerAlias: session.senderAlias,
+        peerDeviceId: session.senderDeviceId,
+      ),
+    );
+    return _jsonOk({'status': 'paused', 'transferId': id});
+  }
+
+  Future<Response> _handleTransferCancel(Request request, String id) async {
+    if (!_validTransferIdPattern.hasMatch(id)) {
+      return _jsonError(400, 'Invalid transfer ID');
+    }
+    final session = _sessions.remove(id);
+    if (session != null) {
+      await session.closeFile();
+      try {
+        final partFile = File(session.partFilePath);
+        if (await partFile.exists()) await partFile.delete();
+        final metaFile = File(session.metaFilePath);
+        if (await metaFile.exists()) await metaFile.delete();
+      } catch (_) {}
+      _emitTransfer(
+        TransferTask(
+          transferId: session.transferId,
+          direction: TransferDirection.receive,
+          fileName: session.fileName,
+          fileSize: session.fileSize,
+          bytesTransferred: session.bytesWritten,
+          totalChunks: session.totalChunks,
+          completedChunks: session.receivedChunks.length,
+          speedBytesPerSec: 0,
+          status: TransferStatus.cancelled,
+          peerAlias: session.senderAlias,
+          peerDeviceId: session.senderDeviceId,
+        ),
+      );
+    }
+    return _jsonOk({'status': 'cancelled', 'transferId': id});
   }
 
   Future<Response> _handleTransferComplete(Request request, String id) async {

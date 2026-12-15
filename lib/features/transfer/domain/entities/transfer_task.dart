@@ -101,9 +101,50 @@ class TransferTask extends Equatable {
         'status': status.name,
         'peerAlias': peerAlias,
         'peerDeviceId': peerDeviceId,
+        'localFilePath': localFilePath,
         'savedFilePath': savedFilePath,
         'errorMessage': errorMessage,
+        'sha256': sha256,
       };
+
+  static TransferTask? fromJson(Map<String, dynamic> map) {
+    try {
+      final rawStatus = map['status'] as String? ?? 'completed';
+      var status = TransferStatus.values.firstWhere(
+        (s) => s.name == rawStatus,
+        orElse: () => TransferStatus.completed,
+      );
+      // If the app was closed mid-transfer, restore as paused so UI is honest.
+      if (status == TransferStatus.transferring ||
+          status == TransferStatus.pendingApproval) {
+        status = TransferStatus.paused;
+      }
+      final rawDir = map['direction'] as String? ?? 'receive';
+      final direction = TransferDirection.values.firstWhere(
+        (d) => d.name == rawDir,
+        orElse: () => TransferDirection.receive,
+      );
+      return TransferTask(
+        transferId: map['transferId'] as String? ?? '',
+        direction: direction,
+        fileName: map['fileName'] as String? ?? 'file',
+        fileSize: (map['fileSize'] as num?)?.toInt() ?? 0,
+        bytesTransferred: (map['bytesTransferred'] as num?)?.toInt() ?? 0,
+        totalChunks: (map['totalChunks'] as num?)?.toInt() ?? 1,
+        completedChunks: (map['completedChunks'] as num?)?.toInt() ?? 0,
+        speedBytesPerSec: 0,
+        status: status,
+        peerAlias: map['peerAlias'] as String? ?? '',
+        peerDeviceId: map['peerDeviceId'] as String? ?? '',
+        localFilePath: map['localFilePath'] as String?,
+        savedFilePath: map['savedFilePath'] as String?,
+        errorMessage: map['errorMessage'] as String?,
+        sha256: map['sha256'] as String?,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   List<Object?> get props => [

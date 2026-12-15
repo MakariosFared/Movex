@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
@@ -9,6 +10,7 @@ import 'package:movex/features/discovery/domain/entities/peer_device.dart';
 import 'package:movex/features/transfer/data/lan_http_transport.dart';
 import 'package:movex/features/transfer/domain/entities/transfer_task.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PendingApprovalPrompt extends Equatable {
   const PendingApprovalPrompt({
@@ -27,6 +29,7 @@ class TransferNotice extends Equatable {
     required this.fileName,
     required this.isError,
     required this.isReceive,
+    this.isCancelled = false,
     this.errorDetail,
   });
 
@@ -34,10 +37,18 @@ class TransferNotice extends Equatable {
   final String fileName;
   final bool isError;
   final bool isReceive;
+  final bool isCancelled;
   final String? errorDetail;
 
   @override
-  List<Object?> get props => [id, fileName, isError, isReceive, errorDetail];
+  List<Object?> get props => [
+        id,
+        fileName,
+        isError,
+        isReceive,
+        isCancelled,
+        errorDetail,
+      ];
 }
 
 class TransferState extends Equatable {
@@ -77,19 +88,49 @@ class TransferCubit extends Cubit<TransferState> {
   TransferCubit({
     required this._transport,
     required this._server,
-  }) : super(const TransferState());
+    SharedPreferences? prefs,
+  })  : _prefs = prefs,
+        super(TransferState(tasks: _loadPersistedTasks(prefs)));
+
+  static const String _historyKey = 'movex_transfer_history';
 
   final LanHttpTransport _transport;
   final MovexLocalServer _server;
+  final SharedPreferences? _prefs;
   final Map<String, PeerDevice> _peerByTransfer = {};
   final Set<String> _inFlightSends = {};
   final Map<String, Completer<IncomingTransferDecision>> _approvalWaiters = {};
   StreamSubscription<TransferTask>? _serverSub;
 
+  static List<TransferTask> _loadPersistedTasks(SharedPreferences? prefs) {
+    final raw = prefs?.getString(_historyKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<dynamic, dynamic>>()
+          .map((m) => TransferTask.fromJson(Map<String, dynamic>.from(m)))
+          .whereType<TransferTask>()
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _persistTasks(List<TransferTask> tasks) {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    final trimmed = tasks.take(20).map((t) => t.toJson()).toList();
+    unawaited(prefs.setString(_historyKey, jsonEncode(trimmed)));
+  }
+
   void bindServer({void Function(String savedPath)? onFileReceived}) {
     _serverSub ??= _server.transferUpdates.listen((task) {
       if (isClosed) return;
-      _upsertTask(task);
+      _upsertTask(
+        task,
+        persist: task.status != TransferStatus.transferring,
+      );
       if (task.status == TransferStatus.completed &&
           task.direction == TransferDirection.receive) {
         emit(
@@ -99,6 +140,19 @@ class TransferCubit extends Cubit<TransferState> {
               fileName: task.fileName,
               isError: false,
               isReceive: true,
+            ),
+          ),
+        );
+      } else if (task.status == TransferStatus.cancelled &&
+          task.direction == TransferDirection.receive) {
+        emit(
+          state.copyWith(
+            lastNotice: TransferNotice(
+              id: '${task.transferId}_cancel_${DateTime.now().millisecondsSinceEpoch}',
+              fileName: task.fileName,
+              isError: true,
+              isReceive: true,
+              isCancelled: true,
             ),
           ),
         );
@@ -276,6 +330,17 @@ class TransferCubit extends Cubit<TransferState> {
 
   Future<void> pauseTransfer(String transferId) async {
     await _transport.pauseTransfer(transferId);
+    final peer = _peerByTransfer[transferId];
+    if (peer != null) {
+      unawaited(_transport.notifyPeerPause(peer, transferId));
+    }
+    final task = _findTask(transferId);
+    if (task != null && !isClosed) {
+      _upsertTask(
+        task.copyWith(status: TransferStatus.paused, speedBytesPerSec: 0),
+        persist: true,
+      );
+    }
   }
 
   Future<void> resumeTransfer(String transferId) async {
@@ -297,9 +362,27 @@ class TransferCubit extends Cubit<TransferState> {
 
   Future<void> cancelTransfer(String transferId) async {
     await _transport.cancelTransfer(transferId);
+    final peer = _peerByTransfer[transferId];
+    if (peer != null) {
+      unawaited(_transport.notifyPeerCancel(peer, transferId));
+    }
     final task = _findTask(transferId);
     if (task != null && !isClosed) {
-      _upsertTask(task.copyWith(status: TransferStatus.cancelled));
+      _upsertTask(
+        task.copyWith(status: TransferStatus.cancelled, speedBytesPerSec: 0),
+        persist: true,
+      );
+      emit(
+        state.copyWith(
+          lastNotice: TransferNotice(
+            id: '${task.transferId}_cancel_${DateTime.now().millisecondsSinceEpoch}',
+            fileName: task.fileName,
+            isError: true,
+            isReceive: task.direction == TransferDirection.receive,
+            isCancelled: true,
+          ),
+        ),
+      );
     }
   }
 
@@ -309,6 +392,7 @@ class TransferCubit extends Cubit<TransferState> {
       if (t.isFinished) _peerByTransfer.remove(t.transferId);
     }
     final activeOnly = state.tasks.where((t) => !t.isFinished).toList();
+    _persistTasks(activeOnly);
     emit(state.copyWith(tasks: activeOnly));
   }
 
@@ -319,14 +403,18 @@ class TransferCubit extends Cubit<TransferState> {
     return null;
   }
 
-  void _upsertTask(TransferTask task) {
+  void _upsertTask(TransferTask task, {bool persist = false}) {
     if (isClosed) return;
     final list = List<TransferTask>.from(state.tasks);
     final idx = list.indexWhere((t) => t.transferId == task.transferId);
+    final prevStatus = idx >= 0 ? list[idx].status : null;
     if (idx >= 0) {
       list[idx] = task;
     } else {
       list.insert(0, task);
+    }
+    if (persist || prevStatus != task.status) {
+      _persistTasks(list);
     }
     emit(state.copyWith(tasks: list));
   }

@@ -162,22 +162,29 @@ class _MovexShellPageState extends State<MovexShellPage> {
               listener: (context, state) {
                 final notice = state.lastNotice;
                 if (notice == null) return;
-                final message = notice.isError
-                    ? s.t(
-                        'تعذر نقل ${notice.fileName}. ${notice.errorDetail ?? ''}',
-                        'Transfer failed for ${notice.fileName}.',
-                      )
-                    : (notice.isReceive
+                final message = notice.isCancelled
+                    ? '${s.transferCancelledNotice}: ${notice.fileName}'
+                    : (notice.isError
                         ? s.t(
-                            'تم حفظ ${notice.fileName} في الوارد',
-                            'Saved ${notice.fileName} to Inbox',
+                            'تعذر نقل ${notice.fileName}',
+                            'Transfer failed for ${notice.fileName}',
                           )
-                        : s.t(
-                            'تم إرسال ${notice.fileName}',
-                            'Sent ${notice.fileName}',
-                          ));
+                        : (notice.isReceive
+                            ? s.t(
+                                'تم حفظ ${notice.fileName} في المعرض والوارد',
+                                'Saved ${notice.fileName}',
+                              )
+                            : s.t(
+                                'تم إرسال ${notice.fileName}',
+                                'Sent ${notice.fileName}',
+                              )));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(message)),
+                  SnackBar(
+                    content: Text(message),
+                    backgroundColor: (notice.isCancelled || notice.isError)
+                        ? AppTheme.roseDanger
+                        : null,
+                  ),
                 );
               },
             ),

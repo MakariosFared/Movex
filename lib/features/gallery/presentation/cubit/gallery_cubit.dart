@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
+import 'package:movex/features/app_manager/data/apk_manager_service.dart';
 import 'package:movex/features/discovery/domain/entities/peer_device.dart';
 import 'package:movex/features/gallery/data/gallery_scanner_service.dart';
 import 'package:movex/features/gallery/data/image_compressor_service.dart';
@@ -73,12 +74,14 @@ class GalleryCubit extends Cubit<GalleryState> {
     required this._compressor,
     required this._smartInbox,
     required this._transferCubit,
-  })  : super(const GalleryState());
+    this.apkManager,
+  }) : super(const GalleryState());
 
   final GalleryScannerService _scanner;
   final ImageCompressorService _compressor;
   final SmartInboxRouter _smartInbox;
   final TransferCubit _transferCubit;
+  final ApkManagerService? apkManager;
 
   Future<void> loadLocalGallery() async {
     emit(state.copyWith(isLoading: true, clearRemotePeer: true, clearError: true));
@@ -186,6 +189,16 @@ class GalleryCubit extends Cubit<GalleryState> {
           autoSort: _smartInbox.autoSort,
         );
         await target.writeAsBytes(res.bodyBytes, flush: true);
+        if (Platform.isAndroid && apkManager != null) {
+          await apkManager!.exportToPublicStorage(
+            sourcePath: target.path,
+            fileName: p.basename(target.path),
+            mimeType: state.compressMode == CompressMode.original
+                ? item.mimeType
+                : 'image/jpeg',
+            category: 'pictures',
+          );
+        }
         count++;
       }
       if (isClosed) return count;

@@ -85,6 +85,26 @@ class LanHttpTransport implements TransferTransport {
     _cancelledIds.add(transferId);
   }
 
+  Future<void> notifyPeerPause(PeerDevice peer, String transferId) async {
+    try {
+      await _client
+          .post(Uri.parse('${peer.baseUrl}/api/v1/transfers/$transferId/pause'))
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Best-effort peer status sync.
+    }
+  }
+
+  Future<void> notifyPeerCancel(PeerDevice peer, String transferId) async {
+    try {
+      await _client
+          .post(Uri.parse('${peer.baseUrl}/api/v1/transfers/$transferId/cancel'))
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Best-effort peer status sync.
+    }
+  }
+
   @override
   Future<TransportResult> sendFile({
     required String transferId,

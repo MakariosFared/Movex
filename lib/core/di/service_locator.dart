@@ -79,7 +79,7 @@ Future<void> configureDependencies({
     () => DiscoveryCubit(discovery: sl(), server: sl()),
   );
   sl.registerLazySingleton(
-    () => TransferCubit(transport: sl(), server: sl()),
+    () => TransferCubit(transport: sl(), server: sl(), prefs: sl()),
   );
   sl.registerLazySingleton(
     () => WebPortalCubit(server: sl(), registry: sl(), discovery: sl()),
@@ -103,6 +103,7 @@ Future<void> configureDependencies({
       compressor: sl(),
       smartInbox: sl(),
       transferCubit: sl(),
+      apkManager: sl(),
     ),
   );
 }

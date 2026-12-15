@@ -188,4 +188,11 @@ class AppStrings {
         'تعذر تحميل التحديث، يمكنك التحميل من GitHub',
         'Download failed. You can download from GitHub.',
       );
+
+  // Transfer status labels
+  String get statusCompleted => t('مكتمل', 'Completed');
+  String get statusPaused => t('متوقف مؤقتاً', 'Paused');
+  String get statusCancelled => t('تم الإلغاء', 'Cancelled');
+  String get statusFailed => t('فشل', 'Failed');
+  String get transferCancelledNotice => t('تم إلغاء النقل', 'Transfer cancelled');
 }
