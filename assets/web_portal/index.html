@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movex — Web Portal</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #181818;
+      --elevated: #1f1f1f;
+      --interactive: #272727;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin-inline: auto;
+      padding: 24px 16px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #000000;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--interactive);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    button:active, .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .tab-btn.active {
+      background: var(--interactive);
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      background: var(--elevated);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--interactive);
+    }
+
+    .queue-item {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--elevated);
+      margin-top: 10px;
+    }
+
+    .queue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--interactive);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.18s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .photo-card {
+      background: var(--elevated);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 145px;
+      object-fit: cover;
+      background: var(--bg);
+    }
+
+    .photo-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .photo-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .list-row:last-child { border-bottom: none; }
+
+    .app-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .app-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--elevated);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .search-input, .select-input {
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input { width: 100%; max-width: 340px; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tag {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--interactive);
+      color: var(--text);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 350px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .pin-input {
+      width: 100%;
+      text-align: center;
+      font-size: 24px;
+      letter-spacing: 8px;
+      padding: 12px;
+      margin: 14px 0;
+      border-radius: 10px;
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 9h14l-3.5-3.5" />
+            <path d="M19 15H5l3.5 3.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Movex</h1>
+          <div class="brand-sub" id="deviceBanner">...</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-inline"><span class="dot"></span><span id="statusText">LAN</span></span>
+        <button id="langToggleBtn" type="button">EN</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="upload" id="tabUpload"></button>
+      <button class="tab-btn" data-tab="download" id="tabDownload"></button>
+      <button class="tab-btn" data-tab="gallery" id="tabGallery"></button>
+      <button class="tab-btn hidden" data-tab="apps" id="tabApps"></button>
+    </nav>
+
+    <section id="panel-upload" class="card">
+      <div class="dropzone" id="dropzone">
+        <div style="margin-bottom: 10px; color: var(--text);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </div>
+        <div id="dropTitle" style="font-size: 15px; font-weight: 600;"></div>
+        <div id="dropSub" style="font-size: 13px; color: var(--muted); margin-top: 4px;"></div>
+        <input id="fileInput" type="file" multiple class="hidden" />
+      </div>
+      <div id="uploadQueue"></div>
+    </section>
+
+    <section id="panel-download" class="card hidden">
+      <div class="toolbar">
+        <h2 style="margin:0; font-size:16px;" id="sharedTitle"></h2>
+        <button type="button" id="refreshSharedBtn"></button>
+      </div>
+      <div id="sharedList"></div>
+    </section>
+
+    <section id="panel-gallery" class="card hidden">
+      <div class="toolbar">
+        <h2 style="margin:0; font-size:16px;" id="galleryTitle"></h2>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select id="compressSelect" class="select-input">
+            <option value="original"></option>
+            <option value="balanced"></option>
+            <option value="compact"></option>
+          </select>
+          <button type="button" id="refreshGalleryBtn"></button>
+        </div>
+      </div>
+      <div id="galleryGrid" class="grid-gallery"></div>
+    </section>
+
+    <section id="panel-apps" class="card hidden">
+      <div class="toolbar">
+        <input id="appSearchInput" type="search" class="search-input" />
+        <button type="button" id="refreshAppsBtn"></button>
+      </div>
+      <div id="appsList"></div>
+    </section>
+  </div>
+
+  <div id="pinModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 id="pinTitle" style="margin-top:0; font-size:18px;"></h2>
+      <p id="pinSub" style="color:var(--muted); font-size:13px;"></p>
+      <input id="pinInput" class="pin-input ltr" maxlength="6" inputmode="numeric" placeholder="••••" />
+      <div id="pinError" style="color:var(--danger); font-size:12px; min-height:18px;"></div>
+      <button id="pinSubmitBtn" class="btn-primary" style="width:100%; margin-top:8px;"></button>
+    </div>
+  </div>
+
+  <script>
+    const CHUNK_SIZE = 1024 * 1024;
+    let lang = 'ar';
+    let token = sessionStorage.getItem('movex_token') || '';
+    let serverInfo = null;
+    let currentTab = 'upload';
+    const uploadTasks = new Map();
+
+    const dict = {
+      ar: {
+        tabUpload: 'رفع للجهاز',
+        tabDownload: 'ملفات مشاركة',
+        tabGallery: 'الصور',
+        tabApps: 'التطبيقات',
+        dropTitle: 'اسحب الملفات هنا أو اضغط للاختيار',
+        dropSub: 'نقل محلي مقسم قابل للإيقاف والاستكمال',
+        sharedTitle: 'ملفات مشاركة للتحميل',
+        galleryTitle: 'صور الجهاز',
+        refresh: 'تحديث',
+        noShared: 'لا توجد ملفات مشاركة حالياً.',
+        noGallery: 'لا توجد صور متاحة للعرض.',
+        noApps: 'لا توجد تطبيقات مطابقة.',
+        download: 'تحميل',
+        pause: 'إيقاف',
+        resume: 'استكمال',
+        completed: 'مكتمل',
+        paused: 'متوقف',
+        uploading: 'جاري الرفع',
+        failed: 'فشل الرفع',
+        searchApps: 'ابحث عن تطبيق...',
+        pinTitle: 'أدخل رمز PIN',
+        pinSub: 'هذا الجهاز محمي برمز مكون من 4 أرقام.',
+        pinSubmit: 'دخول',
+        pinBad: 'الرمز غير صحيح.',
+        optOriginal: 'الجودة الأصلية',
+        optBalanced: 'متوازن (1920px)',
+        optCompact: 'مضغوط (1280px)',
+        langBtn: 'EN',
+        statusReady: 'متصل',
+      },
+      en: {
+        tabUpload: 'Upload',
+        tabDownload: 'Shared',
+        tabGallery: 'Photos',
+        tabApps: 'Apps',
+        dropTitle: 'Drop files here or click to browse',
+        dropSub: 'Resumable 1 MB chunked transfer on local Wi-Fi',
+        sharedTitle: 'Shared for download',
+        galleryTitle: 'Device photos',
+        refresh: 'Refresh',
+        noShared: 'No shared files yet.',
+        noGallery: 'No photos found on this device.',
+        noApps: 'No matching applications found.',
+        download: 'Download',
+        pause: 'Pause',
+        resume: 'Resume',
+        completed: 'Done',
+        paused: 'Paused',
+        uploading: 'Uploading',
+        failed: 'Failed',
+        searchApps: 'Search apps...',
+        pinTitle: 'Enter PIN',
+        pinSub: 'This host requires a 4 digit PIN.',
+        pinSubmit: 'Unlock',
+        pinBad: 'Incorrect PIN.',
+        optOriginal: 'Original',
+        optBalanced: 'Balanced (1920px)',
+        optCompact: 'Compact (1280px)',
+        langBtn: 'عربي',
+        statusReady: 'Online',
+      }
+    };
+
+    function tr(k) { return dict[lang][k] || k; }
+
+    function applyTranslations() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langToggleBtn').textContent = tr('langBtn');
+      document.getElementById('statusText').textContent = tr('statusReady');
+      document.getElementById('tabUpload').textContent = tr('tabUpload');
+      document.getElementById('tabDownload').textContent = tr('tabDownload');
+      document.getElementById('tabGallery').textContent = tr('tabGallery');
+      document.getElementById('tabApps').textContent = tr('tabApps');
+      document.getElementById('dropTitle').textContent = tr('dropTitle');
+      document.getElementById('dropSub').textContent = tr('dropSub');
+      document.getElementById('sharedTitle').textContent = tr('sharedTitle');
+      document.getElementById('galleryTitle').textContent = tr('galleryTitle');
+      document.getElementById('refreshSharedBtn').textContent = tr('refresh');
+      document.getElementById('refreshGalleryBtn').textContent = tr('refresh');
+      document.getElementById('refreshAppsBtn').textContent = tr('refresh');
+      document.getElementById('appSearchInput').placeholder = tr('searchApps');
+      document.getElementById('pinTitle').textContent = tr('pinTitle');
+      document.getElementById('pinSub').textContent = tr('pinSub');
+      document.getElementById('pinSubmitBtn').textContent = tr('pinSubmit');
+
+      const sel = document.getElementById('compressSelect');
+      sel.options[0].textContent = tr('optOriginal');
+      sel.options[1].textContent = tr('optBalanced');
+      sel.options[2].textContent = tr('optCompact');
+      renderQueue();
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      const v = bytes / Math.pow(1024, idx);
+      return (idx === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + units[idx];
+    }
+
+    function apiHeaders(extra = {}) {
+      const h = { ...extra };
+      if (token) h['X-Movex-Token'] = token;
+      return h;
+    }
+
+    function withToken(url) {
+      if (!token) return url;
+      const sep = url.includes('?') ? '&' : '?';
+      return url + sep + 'token=' + encodeURIComponent(token);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: apiHeaders(options.headers || {}),
+      });
+      if (res.status === 401) {
+        document.getElementById('pinModal').classList.add('open');
+        throw new Error('PIN required');
+      }
+      return res;
+    }
+
+    async function boot() {
+      applyTranslations();
+      const res = await fetch('/api/v1/info');
+      serverInfo = await res.json();
+      document.getElementById('deviceBanner').innerHTML =
+        `<span class="ltr">${serverInfo.alias} · ${serverInfo.platform.toUpperCase()}</span>`;
+      if (serverInfo.apkSupported) {
+        document.getElementById('tabApps').classList.remove('hidden');
+      }
+      if (serverInfo.pinRequired && !token) {
+        document.getElementById('pinModal').classList.add('open');
+      } else {
+        loadShared();
+      }
+    }
+
+    document.getElementById('pinSubmitBtn').addEventListener('click', async () => {
+      const pin = document.getElementById('pinInput').value.trim();
+      const err = document.getElementById('pinError');
+      err.textContent = '';
+      const res = await fetch('/api/v1/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      if (!res.ok) {
+        err.textContent = tr('pinBad');
+        return;
+      }
+      const data = await res.json();
+      token = data.token;
+      sessionStorage.setItem('movex_token', token);
+      document.getElementById('pinModal').classList.remove('open');
+      loadShared();
+    });
+
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      applyTranslations();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        ['upload', 'download', 'gallery', 'apps'].forEach(t => {
+          document.getElementById('panel-' + t).classList.toggle('hidden', t !== currentTab);
+        });
+        if (currentTab === 'download') loadShared();
+        if (currentTab === 'gallery') loadGallery();
+        if (currentTab === 'apps') loadApps();
+      });
+    });
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      enqueueFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', () => {
+      enqueueFiles(fileInput.files);
+      fileInput.value = '';
+    });
+
+    function makeTransferId(file) {
+      const raw = `${file.name}|${file.size}|${file.lastModified}`;
+      let hash = 2166136261;
+      for (let i = 0; i < raw.length; i++) {
+        hash ^= raw.charCodeAt(i);
+        hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+      }
+      return 'web_' + (hash >>> 0).toString(16) + '_' + file.size;
+    }
+
+    function enqueueFiles(fileList) {
+      for (const file of fileList) {
+        const id = makeTransferId(file);
+        const task = {
+          id,
+          file,
+          totalChunks: Math.max(1, Math.ceil(file.size / CHUNK_SIZE)),
+          completedChunks: 0,
+          bytesSent: 0,
+          speed: 0,
+          status: 'uploading',
+          paused: false,
+        };
+        uploadTasks.set(id, task);
+        renderQueue();
+        runChunkedUpload(task);
+      }
+    }
+
+    async function runChunkedUpload(task) {
+      task.paused = false;
+      task.status = 'uploading';
+      renderQueue();
+      try {
+        const initRes = await apiFetch('/api/v1/transfers/init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transferId: task.id,
+            senderDeviceId: 'web-portal',
+            senderAlias: 'Web Browser',
+            senderPlatform: 'web',
+            fileName: task.file.name,
+            fileSize: task.file.size,
+            chunkSize: CHUNK_SIZE,
+            totalChunks: task.totalChunks,
+          }),
+        });
+        if (!initRes.ok) throw new Error('Init failed');
+        const initData = await initRes.json();
+        const received = new Set(initData.receivedChunks || []);
+        task.completedChunks = received.size;
+        task.bytesSent = Math.min(task.file.size, received.size * CHUNK_SIZE);
+        const startedAt = performance.now();
+
+        for (let idx = 0; idx < task.totalChunks; idx++) {
+          if (task.paused) {
+            task.status = 'paused';
+            renderQueue();
+            return;
+          }
+          if (received.has(idx)) continue;
+          const start = idx * CHUNK_SIZE;
+          const end = Math.min(task.file.size, start + CHUNK_SIZE);
+          const slice = task.file.slice(start, end);
+          const putRes = await apiFetch(`/api/v1/transfers/${task.id}/chunks/${idx}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: slice,
+          });
+          if (!putRes.ok) throw new Error('Chunk upload failed');
+          received.add(idx);
+          task.completedChunks = received.size;
+          task.bytesSent = Math.min(task.file.size, task.bytesSent + (end - start));
+          const sec = Math.max(0.1, (performance.now() - startedAt) / 1000);
+          task.speed = task.bytesSent / sec;
+          renderQueue();
+        }
+
+        const completeRes = await apiFetch(`/api/v1/transfers/${task.id}/complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (!completeRes.ok) throw new Error('Complete failed');
+        task.status = 'completed';
+        task.bytesSent = task.file.size;
+        renderQueue();
+      } catch (e) {
+        if (!task.paused) {
+          task.status = 'failed';
+          renderQueue();
+        }
+      }
+    }
+
+    function renderQueue() {
+      const root = document.getElementById('uploadQueue');
+      if (uploadTasks.size === 0) { root.innerHTML = ''; return; }
+      root.innerHTML = '';
+      for (const task of uploadTasks.values()) {
+        const pct = task.file.size === 0 ? 100 : Math.min(100, Math.round((task.bytesSent / task.file.size) * 100));
+        const div = document.createElement('div');
+        div.className = 'queue-item';
+        const statusLabel = tr(task.status);
+        div.innerHTML = `
+          <div class="queue-top">
+            <strong style="word-break:break-all; font-size:14px;">${escapeHtml(task.file.name)}</strong>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="tag">${statusLabel}</span>
+              ${task.status === 'uploading' ? `<button type="button" class="btn-sm" data-act="pause">${tr('pause')}</button>` : ''}
+              ${task.status === 'paused' || task.status === 'failed' ? `<button type="button" class="btn-sm btn-primary" data-act="resume">${tr('resume')}</button>` : ''}
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="meta-row">
+            <span class="ltr">${formatBytes(task.bytesSent)} / ${formatBytes(task.file.size)} (${pct}%)</span>
+            <span class="ltr">${task.status === 'uploading' ? formatBytes(task.speed) + '/s' : ''}</span>
+          </div>
+        `;
+        const pauseBtn = div.querySelector('[data-act="pause"]');
+        if (pauseBtn) pauseBtn.onclick = () => { task.paused = true; task.status = 'paused'; renderQueue(); };
+        const resumeBtn = div.querySelector('[data-act="resume"]');
+        if (resumeBtn) resumeBtn.onclick = () => runChunkedUpload(task);
+        root.appendChild(div);
+      }
+    }
+
+    async function loadShared() {
+      const box = document.getElementById('sharedList');
+      try {
+        const res = await apiFetch('/api/v1/portal/shared');
+        const data = await res.json();
+        const items = data.items || [];
+        if (items.length === 0) {
+          box.innerHTML = `<div class="empty">${tr('noShared')}</div>`;
+          return;
+        }
+        box.innerHTML = items.map(item => `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:600; font-size:14px;">${escapeHtml(item.name)}</div>
+              <div style="font-size:12px; color:var(--muted);" class="ltr">${formatBytes(item.sizeBytes)}</div>
+            </div>
+            <a class="btn btn-primary btn-sm" href="${withToken('/api/v1/portal/download/' + encodeURIComponent(item.id))}" download="${escapeHtml(item.name)}">${tr('download')}</a>
+          </div>
+        `).join('');
+      } catch (_) {}
+    }
+
+    async function loadGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const mode = document.getElementById('compressSelect').value;
+      try {
+        const res = await apiFetch('/api/v1/gallery');
+        const data = await res.json();
+        const items = data.items || [];
+        if (items.length === 0) {
+          grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${tr('noGallery')}</div>`;
+          return;
+        }
+        grid.innerHTML = items.map(item => `
+          <div class="photo-card">
+            <img loading="lazy" src="${withToken('/api/v1/gallery/thumb/' + encodeURIComponent(item.id))}" alt="${escapeHtml(item.name)}" />
+            <div class="photo-body">
+              <div class="photo-name">${escapeHtml(item.name)}</div>
+              <div style="font-size:11px; color:var(--muted);" class="ltr">${formatBytes(item.sizeBytes)}</div>
+              <a class="btn btn-primary btn-sm" href="${withToken('/api/v1/gallery/download/' + encodeURIComponent(item.id) + '?mode=' + encodeURIComponent(mode))}" download>${tr('download')}</a>
+            </div>
+          </div>
+        `).join('');
+      } catch (_) {}
+    }
+
+    let cachedApps = [];
+    async function loadApps() {
+      try {
+        const res = await apiFetch('/api/v1/apps');
+        const data = await res.json();
+        cachedApps = data.items || [];
+        renderApps();
+      } catch (_) {}
+    }
+
+    function renderApps() {
+      const list = document.getElementById('appsList');
+      const q = document.getElementById('appSearchInput').value.trim().toLowerCase();
+      const filtered = cachedApps.filter(a =>
+        !q || a.appName.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q)
+      );
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty">${tr('noApps')}</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(app => `
+        <div class="list-row">
+          <div class="app-info">
+            <img class="app-icon" loading="lazy" src="${withToken('/api/v1/apps/icon/' + encodeURIComponent(app.packageName))}" alt="" />
+            <div style="min-width:0;">
+              <div style="font-weight:600; font-size:14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span>${escapeHtml(app.appName)}</span>
+                <span class="tag">${app.isSplitApk ? 'SPLIT' : 'APK'}</span>
+              </div>
+              <div style="font-size:12px; color:var(--muted);" class="ltr">${escapeHtml(app.packageName)} · v${escapeHtml(app.versionName)} · ${formatBytes(app.totalSizeBytes)}</div>
+            </div>
+          </div>
+          <a class="btn btn-primary btn-sm" href="${withToken('/api/v1/apps/download/' + encodeURIComponent(app.packageName))}" download="${escapeHtml(app.exportFileName)}">${tr('download')}</a>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('refreshSharedBtn').onclick = loadShared;
+    document.getElementById('refreshGalleryBtn').onclick = loadGallery;
+    document.getElementById('compressSelect').onchange = loadGallery;
+    document.getElementById('refreshAppsBtn').onclick = loadApps;
+    document.getElementById('appSearchInput').oninput = renderApps;
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    boot();
+  </script>
+</body>
+</html>
